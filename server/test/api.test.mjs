@@ -797,3 +797,23 @@ test("Bir martalik test: ikkinchi urinish yopiq, natija qayta ko'rsatiladi", asy
     assert.equal((await api('POST', `/quizzes/${id}/attempt`, { answers: [1, 0] }, fx.t.admin)).s, 200);
   }
 });
+
+test("F.I.Sh.: talaba kiritadi, admin ko'radi va tuzatadi", async () => {
+  const u = await M.User.create({ name: 'tg_nick', telegramId: 'fio-1' });
+  const tok = signToken(u);
+  assert.equal((await api('GET', '/auth/me', null, tok)).j.user.nameDone, false);
+  assert.equal((await api('PATCH', '/auth/me', { lastName: 'Karimov' }, tok)).s, 400, 'ism ham kerak');
+  assert.equal((await api('PATCH', '/auth/me', { lastName: 'K4rimov', firstName: 'Ali' }, tok)).s, 400, 'faqat harflar');
+  const r = await api('PATCH', '/auth/me', { lastName: '  karimov ', firstName: "ALI", middleName: "vali o'g'li" }, tok);
+  assert.equal(r.s, 200);
+  assert.equal(r.j.user.name, "Karimov Ali Vali O'g'li");
+  assert.equal(r.j.user.nameDone, true);
+  const list = (await api('GET', '/admin/users?noName=1', null, fx.t.admin)).j.items;
+  assert.ok(!list.some((x) => String(x._id) === String(u._id)), "kiritganlar «kiritmaganlar» ro'yxatida yo'q");
+  assert.equal((await api('PATCH', `/admin/users/${u._id}`, { lastName: "Ro'ziyev", firstName: 'Ali', middleName: '' }, fx.t.admin)).s, 200);
+  const fixed = await M.User.findById(u._id);
+  assert.equal(fixed.name, "Ro'ziyev Ali");
+  assert.equal(fixed.middleName, undefined);
+  const csv = (await api('GET', '/admin/export/users.csv', null, fx.t.admin)).j;
+  assert.ok(csv.includes('Familiya') && csv.includes("Ro'ziyev"));
+});

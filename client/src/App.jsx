@@ -13,7 +13,7 @@ import Materials from './pages/Materials.jsx';
 import Quiz from './pages/Quiz.jsx';
 import Quizzes from './pages/Quizzes.jsx';
 import MaterialView from './pages/MaterialView.jsx';
-import { Login, Register } from './pages/Auth.jsx';
+import { FullName, Login, Register } from './pages/Auth.jsx';
 import MyLessons from './pages/MyLessons.jsx';
 import TutorDashboard from './pages/TutorDashboard.jsx';
 import Pay from './pages/Pay.jsx';
@@ -30,6 +30,8 @@ function Guard({ role, children }) {
   if (!ready) return <Spinner />;
   // Mehmonni ro'yxatdan o'tishga yuboramiz; kirgach o'zi ochgan sahifaga qaytadi
   if (!user) return <Navigate to="/register" state={{ from: loc.pathname + loc.search + loc.hash }} replace />;
+  // To'liq F.I.Sh. kiritilmagan bo'lsa, avval shuni so'raymiz
+  if (!user.nameDone && loc.pathname !== '/full-name') return <Navigate to="/full-name" state={{ from: loc.pathname + loc.search + loc.hash }} replace />;
   if (role && user.role !== role) return <Navigate to="/" replace />;
   return children;
 }
@@ -60,6 +62,7 @@ export default function App() {
           <Route path="register" element={<Register />} />
           {/* Qolgan barcha sahifalar faqat ro'yxatdan o'tganlarga ochiq */}
           <Route element={<Guard><Outlet /></Guard>}>
+            <Route path="full-name" element={<FullName />} />
             <Route index element={<Home />} />
             <Route path="subjects" element={<Subjects />} />
             <Route path="subjects/:id" element={<SubjectDetail />} />

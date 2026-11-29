@@ -47,6 +47,21 @@ function Shell({ title, sub, children, foot }) {
   );
 }
 
+const NAME_RX = "[A-Za-zÀ-ÿĀ-žА-Яа-яЁёЎўҚқҒғҲҳ'ʻʼ‘’`\\- ]{2,40}";
+/** F.I.Sh. maydonlari: familiya va ism majburiy, otasining ismi ixtiyoriy */
+export function NameFields({ value, onChange }) {
+  const set = (k) => (e) => onChange({ ...value, [k]: e.target.value });
+  const props = { className: 'input', pattern: NAME_RX, title: t('Faqat harflar, kamida 2 ta'), maxLength: 40 };
+  return (
+    <div className="grid gap-3 sm:grid-cols-3">
+      <Field label="Familiya"><input {...props} required autoComplete="family-name" placeholder="Karimov" value={value.lastName} onChange={set('lastName')} /></Field>
+      <Field label="Ism"><input {...props} required autoComplete="given-name" placeholder="Ali" value={value.firstName} onChange={set('firstName')} /></Field>
+      <Field label="Otasining ismi"><input {...props} autoComplete="additional-name" placeholder={t('ixtiyoriy')} value={value.middleName} onChange={set('middleName')} /></Field>
+    </div>
+  );
+}
+const EMPTY_NAME = { lastName: '', firstName: '', middleName: '' };
+
 function useAfterLogin() {
   const { login } = useApp();
   const nav = useNavigate();
@@ -62,6 +77,7 @@ function TelegramAuth({ withProfile }) {
   const [started, setStarted] = useState(false);
   const [code, setCode] = useState('');
   const [profile, setProfile] = useState({ faculty: pref?.faculty || '', year: pref?.year || '' });
+  const [fio, setFio] = useState(EMPTY_NAME);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -89,6 +105,7 @@ function TelegramAuth({ withProfile }) {
     try {
       const body = { token: sess.token, code };
       if (withProfile && profile.faculty) { body.faculty = profile.faculty; body.year = Number(profile.year) || 1; }
+      if (withProfile) Object.assign(body, fio);
       done(await api('/auth/telegram/verify', { method: 'POST', body }));
     } catch (er) {
       setErr(er.message);
@@ -98,6 +115,7 @@ function TelegramAuth({ withProfile }) {
 
   return (
     <form onSubmit={submit} className="space-y-5">
+      {withProfile && <NameFields value={fio} onChange={setFio} />}
       {withProfile && (
         <div className="grid grid-cols-2 gap-3">
           <Field label="Fakultet"><select className="input" value={profile.faculty} onChange={(e) => setProfile({ ...profile, faculty: e.target.value })}><option value="">—</option>{meta.faculties.map((x) => <option key={x.key} value={x.key}>{t(x.name)}</option>)}</select></Field>
@@ -144,7 +162,7 @@ function EmailLoginForm() {
 
 function EmailRegisterForm() {
   const { meta, pref } = useApp();
-  const [f, setF] = useState({ name: '', email: '', password: '', telegram: '', faculty: pref?.faculty || '', year: pref?.year || '' });
+  const [f, setF] = useState({ ...EMPTY_NAME, email: '', password: '', telegram: '', faculty: pref?.faculty || '', year: pref?.year || '' });
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const done = useAfterLogin();
@@ -157,7 +175,7 @@ function EmailRegisterForm() {
   };
   return (
     <form onSubmit={submit} className="space-y-4">
-      <Field label="Ism familiya"><input className="input" required minLength={2} autoComplete="name" value={f.name} onChange={set('name')} /></Field>
+      <NameFields value={f} onChange={setF} />
       <Field label="Email"><input className="input" type="email" required autoComplete="email" value={f.email} onChange={set('email')} /></Field>
       <Field label="Parol (kamida 8 belgi)"><input className="input" type="password" required minLength={8} autoComplete="new-password" value={f.password} onChange={set('password')} /></Field>
       <div className="grid grid-cols-2 gap-3">
@@ -203,6 +221,33 @@ export function Register() {
       {!meta.registrationOpen ? (
         <Hint kind="warn" title={t("Hozircha yangi ro'yxatdan o'tish yopiq")}><p>{t("Mavjud akkaunt egalari kirishda davom etadi. Keyinroq qayta urinib ko'ring.")}</p></Hint>
       ) : meta.telegramLogin ? <TelegramAuth withProfile /> : <EmailRegisterForm />}
+    </Shell>
+  );
+}
+
+/** Telegram ismi o'rniga to'liq F.I.Sh. — saytdan foydalanishdan oldin bir marta so'raladi */
+export function FullName() {
+  const { user, refreshUser } = useApp();
+  const nav = useNavigate();
+  const { state } = useLocation();
+  const [f, setF] = useState({ lastName: user?.lastName || '', firstName: user?.firstName || '', middleName: user?.middleName || '' });
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  const submit = async (e) => {
+    e.preventDefault(); setBusy(true); setErr('');
+    try {
+      await api('/auth/me', { method: 'PATCH', body: f });
+      await refreshUser();
+      nav(state?.from || '/', { replace: true });
+    } catch (er) { setErr(er.message); } finally { setBusy(false); }
+  };
+  return (
+    <Shell title={t('Familiya va ismingizni kiriting')} sub={t("Saytda to'liq ism-familiyangiz ko'rinadi (masalan, test natijalarida). Pasportdagidek yozing.")}>
+      <form onSubmit={submit} className="space-y-5">
+        <NameFields value={f} onChange={setF} />
+        <ErrorBox error={err} />
+        <button className="btn-primary w-full py-3 text-base" disabled={busy}>{t('Saqlash va davom etish')}</button>
+      </form>
     </Shell>
   );
 }

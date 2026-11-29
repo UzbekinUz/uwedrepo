@@ -18,8 +18,19 @@ const profileFields = {
   telegram: z.string().trim().max(64).optional(),
 };
 
-const registerSchema = z.object({
-  name: z.string().trim().min(2).max(80),
+// F.I.Sh. qismlari: faqat harflar, apostrof, tire va bo'sh joy
+const namePart = (label) => z.string().trim().min(2, `${label} kamida 2 harf bo'lsin`).max(40)
+  .regex(/^[\p{L}'ʻʼ‘’`\- ]+$/u, `${label}: faqat harflar kiriting`)
+  .transform((v) => v.replace(/\s+/g, ' ').toLocaleLowerCase('uz').replace(/(^|[\s-])(\p{L})/gu, (m, a, b) => a + b.toLocaleUpperCase('uz')));
+export const fullNameSchema = z.object({
+  lastName: namePart('Familiya'),
+  firstName: namePart('Ism'),
+  middleName: z.union([namePart('Otasining ismi'), z.literal('')]).optional(),
+});
+const fullNameOf = ({ lastName, firstName, middleName }) => [lastName, firstName, middleName].filter(Boolean).join(' ');
+const withFullName = (data) => (data.lastName ? { ...data, middleName: data.middleName || undefined, name: fullNameOf(data) } : data);
+
+const registerSchema = fullNameSchema.extend({
   email: z.string().trim().toLowerCase().email(),
   password: z.string().min(8, "Parol kamida 8 belgi bo'lsin").max(100),
   ...profileFields,
@@ -29,6 +40,10 @@ const publicUser = (u) => ({
   id: u._id,
   premiumUntil: isPremium(u) ? u.premiumUntil : null,
   name: u.name,
+  lastName: u.lastName,
+  firstName: u.firstName,
+  middleName: u.middleName,
+  nameDone: !!(u.lastName && u.firstName),
   email: u.email,
   role: u.role,
   faculty: u.faculty,
@@ -45,7 +60,7 @@ r.post(
     if (!getSettings().registrationOpen) throw new HttpError(403, "Hozircha yangi ro'yxatdan o'tish yopiq");
     const data = registerSchema.parse(req.body);
     if (await User.exists({ email: data.email })) throw new HttpError(409, "Bu email bilan ro'yxatdan o'tilgan");
-    const user = await User.create({ ...data, password: await bcrypt.hash(data.password, 10) });
+    const user = await User.create({ ...withFullName(data), password: await bcrypt.hash(data.password, 10) });
     res.status(201).json({ token: signToken(user), user: publicUser(user) });
   })
 );
@@ -86,9 +101,11 @@ r.get(
 r.post(
   '/telegram/verify',
   wrap(async (req, res) => {
-    const { token, code, faculty, year } = z
+    const { token, code, faculty, year, ...nm } = z
       .object({ token: z.string().min(16).max(64), code: z.string().regex(/^\d{6}$/, "Kod 6 ta raqamdan iborat"), faculty: profileFields.faculty, year: profileFields.year })
+      .merge(fullNameSchema.partial())
       .parse(req.body);
+    const full = nm.lastName && nm.firstName ? withFullName(nm) : {};
     const s = await TelegramLogin.findOne({ token, expiresAt: { $gt: new Date() } });
     if (!s) throw new HttpError(410, 'Kod eskirgan, qaytadan boshlang');
     if (!s.code) throw new HttpError(409, 'Avval botda Start tugmasini bosing');
@@ -110,6 +127,7 @@ r.post(
     if (!user) {
       user = await User.create({
         name: [s.firstName, s.lastName].filter(Boolean).join(' ') || s.username || 'Foydalanuvchi',
+        ...full,
         telegramId: s.telegramId,
         telegram: handle || undefined,
         phone: s.phone || undefined,
@@ -120,6 +138,7 @@ r.post(
       if (handle) user.telegram = handle;
       if (s.phone) user.phone = s.phone;
       if (!user.faculty && faculty) Object.assign(user, { faculty, year });
+      if (!user.lastName && full.lastName) Object.assign(user, full);
       await user.save();
     }
     await s.deleteOne(); // kod bir martalik
@@ -133,8 +152,9 @@ r.patch(
   '/me',
   requireAuth,
   wrap(async (req, res) => {
-    const data = z.object({ name: z.string().trim().min(2).max(80).optional(), ...profileFields }).parse(req.body);
-    Object.assign(req.user, data);
+    const data = z.object({ ...profileFields }).merge(fullNameSchema.partial()).parse(req.body);
+    if (!!data.lastName !== !!data.firstName) throw new HttpError(400, 'Familiya va ismni birga kiriting');
+    Object.assign(req.user, withFullName(data));
     await req.user.save();
     res.json({ user: publicUser(req.user) });
   })
