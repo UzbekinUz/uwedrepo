@@ -6,7 +6,11 @@ const ref = (name, extra = {}) => ({ type: Schema.Types.ObjectId, ref: name, ...
 
 const userSchema = new Schema(
   {
-    name: { type: String, required: true, trim: true, maxlength: 80 },
+    name: { type: String, required: true, trim: true, maxlength: 130 },
+    // To'liq F.I.Sh. — foydalanuvchi o'zi kiritadi (Telegram ismi o'rniga). lastName bo'lsa — kiritilgan.
+    lastName: { type: String, trim: true, maxlength: 40 },
+    firstName: { type: String, trim: true, maxlength: 40 },
+    middleName: { type: String, trim: true, maxlength: 40 },
     // Telegram orqali kirgan foydalanuvchida email va parol bo'lmaydi
     email: { type: String, unique: true, sparse: true, lowercase: true, trim: true },
     password: { type: String, select: false },

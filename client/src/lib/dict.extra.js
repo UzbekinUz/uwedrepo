@@ -1,6 +1,14 @@
 // Bosh sahifa, tushuntirish va ogohlantirish bloklari: kalit — o'zbekcha, qiymat — [ruscha, inglizcha]
 export const extra = {
   // Umumiy
+  "Familiya": ["Фамилия", "Last name"],
+  "Ism": ["Имя", "First name"],
+  "Otasining ismi": ["Отчество", "Patronymic"],
+  "ixtiyoriy": ["необязательно", "optional"],
+  "Faqat harflar, kamida 2 ta": ["Только буквы, минимум 2", "Letters only, at least 2"],
+  "Familiya va ismingizni kiriting": ["Введите фамилию и имя", "Enter your last and first name"],
+  "Saytda to'liq ism-familiyangiz ko'rinadi (masalan, test natijalarida). Pasportdagidek yozing.": ["На сайте отображается ваше полное имя (например, в результатах тестов). Пишите как в паспорте.", "Your full name is shown on the site (e.g. in test results). Write it as in your passport."],
+  "Saqlash va davom etish": ["Сохранить и продолжить", "Save and continue"],
   "Faqat bir marta yechish mumkin": ["Можно пройти только один раз", "Only one attempt allowed"],
   "Har bir talabaning birinchi urinishi yakuniy natija bo'ladi.": ["Первая попытка каждого студента считается итоговой.", "Each student's first attempt is final."],
   "Bu testni faqat bir marta yechish mumkin.": ["Этот тест можно пройти только один раз.", "This test can be taken only once."],
