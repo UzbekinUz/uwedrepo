@@ -59,6 +59,8 @@ function TutorCta({ subject }) {
   );
 }
 
+import { countdown, fmtOpens } from '../lib/opens.js';
+
 const mmss = (sec) => `${Math.floor(sec / 60)}:${String(Math.max(0, sec) % 60).padStart(2, '0')}`;
 const store = {
   get: (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } },
@@ -81,6 +83,8 @@ export default function Quiz() {
   const autoSent = useRef(false); // vaqt tugaganda faqat bir marta avtomatik topshiriladi
 
   const timed = (quiz?.timeLimit || 0) > 0;
+  const opensMs = quiz?.opensAt ? new Date(quiz.opensAt).getTime() : 0;
+  const locked = !!quiz?.locked; // talaba uchun hali ochilmagan
   useEffect(() => { if (quiz?.myResult) setResult(quiz.myResult); }, [quiz]);
   const startKey = `quiz-start-${id}`;
   const ansKey = session ? `quiz-ans-${session.sessionId}` : null;
@@ -98,7 +102,7 @@ export default function Quiz() {
 
   // Vaqtsiz test: vaqt jimgina hisoblanadi. Vaqtli test: avval boshlangan bo'lsa (sahifa yangilandi) davom etadi.
   useEffect(() => {
-    if (!quiz || !user || quiz.status !== 'approved' || quiz.myResult || session || result) return;
+    if (!quiz || !user || quiz.status !== 'approved' || quiz.myResult || locked || session || result) return;
     if (!timed || store.get(startKey)) begin();
   }, [quiz, user, timed, session, result, begin, startKey]);
 
@@ -118,6 +122,13 @@ export default function Quiz() {
     } catch (e) { setErr(e.message); } finally { sending.current = false; setBusy(false); }
   }, [answers, quiz, id, startKey, ansKey]);
 
+  // Ochilishni kutish: vaqti kelganda sahifa o'zi yangilanadi
+  useEffect(() => {
+    if (!locked) return undefined;
+    const h = setInterval(() => { setNow(Date.now()); if (Date.now() >= opensMs + 1500) window.location.reload(); }, 1000);
+    return () => clearInterval(h);
+  }, [locked, opensMs]);
+
   // Taymer: har soniyada yangilanadi, vaqt tugasa javoblar o'zi topshiriladi
   useEffect(() => {
     if (!timed || !session || result) return undefined;
@@ -132,7 +143,7 @@ export default function Quiz() {
   const answered = Object.keys(answers).length;
   const retry = () => { autoSent.current = false; setAnswers({}); setResult(null); setSession(null); store.del(startKey); window.scrollTo({ top: 0, behavior: 'smooth' }); };
   const pct = result ? Math.round((result.score / result.total) * 100) : 0;
-  const waiting = timed && !session && !result; // vaqtli test hali boshlanmagan
+  const waiting = (timed || locked) && !session && !result; // vaqtli test hali boshlanmagan yoki ochilmagan
 
   return (
     <div className={timed && session && !result ? 'pb-24' : ''}>
@@ -140,20 +151,27 @@ export default function Quiz() {
         {quiz.byTutor && <span className="chip bg-emerald-100 text-emerald-800">{t('Repetitor tuzgan')}</span>}
         {timed && <span className="chip bg-amber-100 text-amber-800">⏱ {t('{n} daqiqa', { n: quiz.timeLimit })}</span>}
       </PageTitle>
+      {!locked && opensMs > now && <div className="mb-6 rounded-md bg-amber-50 px-4 py-3 text-sm font-medium text-amber-800">{t('Talabalar uchun {d} da ochiladi. Siz oldindan ko\'rib turibsiz.', { d: fmtOpens(quiz.opensAt) })}</div>}
       {quiz.status && quiz.status !== 'approved' && <div className="mb-6 rounded-md bg-amber-50 px-4 py-3 text-sm font-medium text-amber-800">{t("Ko'rib chiqish rejimi: bu test hali talabalarga ko'rinmaydi.")}</div>}
 
       {waiting && (
         <div className="card max-w-2xl space-y-4 p-6 sm:p-8">
           <h2 className="text-2xl font-extrabold text-slate-900">{t('Testni boshlashdan oldin')}</h2>
           <ul className="list-disc space-y-1.5 pl-5 text-slate-700">
-            <li>{t('{n} ta savol, ishlash vaqti — {m} daqiqa.', { n: quiz.questions.length, m: quiz.timeLimit })}</li>
+            {timed ? <li>{t('{n} ta savol, ishlash vaqti — {m} daqiqa.', { n: quiz.count || quiz.questions.length, m: quiz.timeLimit })}</li> : <li>{t('{n} ta savol', { n: quiz.count || quiz.questions.length })}</li>}
             <li>{t("«Boshlash» tugmasini bosganingizdan keyin taymer to'xtamaydi, sahifani yangilasangiz ham vaqt davom etadi.")}</li>
             <li>{t("Vaqt tugasa, belgilagan javoblaringiz avtomatik topshiriladi.")}</li>
             {quiz.hideReview && <li>{t("Natijada faqat to'g'ri va noto'g'ri javoblar soni ko'rsatiladi.")}</li>}
             {quiz.singleAttempt && <li><b>{t("Testni faqat bir marta yechish mumkin.")}</b></li>}
           </ul>
           <ErrorBox error={err} />
-          <button className="btn-primary px-8" onClick={begin}>{t('Testni boshlash')}</button>
+          {locked ? (
+            <div className="rounded-md bg-amber-50 p-5 text-center">
+              <p className="font-semibold text-amber-900">{t('Test {d} da ochiladi (Toshkent vaqti)', { d: fmtOpens(quiz.opensAt) })}</p>
+              <p className="mt-2 text-4xl font-extrabold tabular-nums text-slate-900">{countdown(opensMs - now)}</p>
+              <p className="mt-2 text-sm text-slate-600">{t("Vaqti kelganda sahifa o'zi yangilanadi va «Testni boshlash» tugmasi chiqadi.")}</p>
+            </div>
+          ) : <button className="btn-primary px-8" onClick={begin}>{t('Testni boshlash')}</button>}
         </div>
       )}
 

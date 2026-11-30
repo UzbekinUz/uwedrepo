@@ -1,3 +1,4 @@
+import { fmtOpens } from '../lib/opens.js';
 import { useState } from 'react';
 import { useSeo } from '../lib/seo.js';
 import { Link, useParams } from 'react-router-dom';
@@ -110,7 +111,7 @@ export default function SubjectDetail() {
         <div className="space-y-2">
           {quizzes.map((q) => (
             <Link key={q._id} to={`/quizzes/${q._id}`} className="card-link flex flex-col items-start gap-3 p-5 sm:flex-row sm:items-center sm:gap-5">
-              <span className="flex shrink-0 flex-wrap gap-1.5"><span className="chip bg-brand-100 text-brand-700">{t('{n} ta savol', { n: q.count })}</span>{q.timeLimit > 0 && <span className="chip bg-amber-100 text-amber-800">⏱ {t('{n} daqiqa', { n: q.timeLimit })}</span>}</span>
+              <span className="flex shrink-0 flex-wrap gap-1.5"><span className="chip bg-brand-100 text-brand-700">{t('{n} ta savol', { n: q.count })}</span>{q.timeLimit > 0 && <span className="chip bg-amber-100 text-amber-800">⏱ {t('{n} daqiqa', { n: q.timeLimit })}</span>}{q.opensAt && new Date(q.opensAt) > new Date() && <span className="chip bg-sky-100 text-sky-800">🗓 {fmtOpens(q.opensAt)}</span>}</span>
               <div className="min-w-0 flex-1">
                 <div className="break-words text-lg font-bold text-slate-900">{q.title}</div>
                 <div className="text-sm text-slate-600">{q.description} {q.byTutor && <span className="chip ml-1 bg-emerald-100 text-emerald-800">{t('Repetitor tuzgan')}</span>}</div>

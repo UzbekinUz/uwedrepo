@@ -27,6 +27,7 @@ const publicQuiz = (q) => ({
   timeLimit: q.timeLimit || 0,
   hideReview: !!q.hideReview,
   singleAttempt: !!q.singleAttempt,
+  opensAt: q.opensAt || null,
   questions: q.questions.map((x) => ({ _id: x._id, text: x.text, options: x.options })),
 });
 
@@ -47,7 +48,13 @@ const quizInput = z.object({
   timeLimit: z.number().int().min(0).max(300).optional().default(0),
   hideReview: z.boolean().optional().default(false),
   singleAttempt: z.boolean().optional().default(false),
+  opensAt: z.coerce.date().nullable().optional().default(null),
 });
+
+/** Test hali ochilmagan (adminlar va muallif oldindan ko'ra oladi) */
+const notOpen = (q, user) => q.opensAt && new Date(q.opensAt) > new Date() && !(user && (user.role === 'admin' || String(q.author) === String(user._id)));
+const fmtOpens = (d) => new Intl.DateTimeFormat('ru-RU', { timeZone: 'Asia/Tashkent', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(d));
+const closedError = (q) => new HttpError(403, `Test ${fmtOpens(q.opensAt)} da (Toshkent vaqti) ochiladi`);
 
 /** Bir martalik testni talaba allaqachon yechganmi (adminlar cheklanmaydi) */
 const usedSingle = (q, user) => q.singleAttempt && user && user.role !== 'admin' && QuizAttempt.findOne({ quiz: q._id, student: user._id }).sort({ createdAt: 1 }).lean();
@@ -84,7 +91,7 @@ r.get(
     const f = { status: 'approved' };
     if (req.query.subject) f.subject = String(req.query.subject);
     const list = await Quiz.find(f).populate('subject', 'name').sort({ createdAt: -1 }).limit(200).lean();
-    res.json(list.map((q) => ({ _id: q._id, title: q.title, description: q.description, subject: q.subject, byTutor: q.byTutor, attempts: q.attempts, count: q.questions.length, timeLimit: q.timeLimit || 0 })));
+    res.json(list.map((q) => ({ _id: q._id, title: q.title, description: q.description, subject: q.subject, byTutor: q.byTutor, attempts: q.attempts, count: q.questions.length, timeLimit: q.timeLimit || 0, opensAt: q.opensAt || null })));
   })
 );
 
@@ -142,7 +149,10 @@ r.get(
     const own = req.user && (req.user.role === 'admin' || String(q?.author) === String(req.user._id));
     if (!q || (q.status !== 'approved' && !own)) throw new HttpError(404, 'Test topilmadi');
     const prev = await usedSingle(q, req.user);
-    res.json({ ...publicQuiz(q), status: q.status, ai: aiAvailable(), ...(prev && { myResult: summary(prev) }) });
+    const pub = publicQuiz(q);
+    // Ochilish vaqtigacha savollar yashirin
+    if (notOpen(q, req.user)) return res.json({ ...pub, questions: [], count: q.questions.length, locked: true, status: q.status });
+    res.json({ ...pub, status: q.status, ai: aiAvailable(), ...(prev && { myResult: summary(prev) }) });
   })
 );
 
@@ -170,8 +180,9 @@ r.post(
   '/:id/start',
   requireAuth,
   wrap(async (req, res) => {
-    const q = await Quiz.findOne({ _id: req.params.id, status: 'approved' }).select('timeLimit singleAttempt').lean();
+    const q = await Quiz.findOne({ _id: req.params.id, status: 'approved' }).select('timeLimit singleAttempt opensAt author').lean();
     if (!q) throw new HttpError(404, 'Test topilmadi');
+    if (notOpen(q, req.user)) throw closedError(q);
     if (await usedSingle(q, req.user)) throw new HttpError(409, 'Siz bu testni allaqachon yechgansiz: uni faqat bir marta yechish mumkin');
     const since = new Date(Date.now() - sessionWindowMs(q));
     let s = await QuizSession.findOne({ quiz: q._id, student: req.user._id, done: false, startedAt: { $gte: since } }).sort({ startedAt: -1 }).lean();
@@ -188,6 +199,7 @@ r.post(
     const q = await Quiz.findOne({ _id: req.params.id, status: 'approved' }).lean();
     if (!q) throw new HttpError(404, 'Test topilmadi');
     const { answers } = z.object({ answers: z.array(z.number().int().min(-1).max(5).nullable()).max(60) }).parse(req.body);
+    if (notOpen(q, req.user)) throw closedError(q);
     const timed = (q.timeLimit || 0) > 0;
     if ((timed || q.hideReview || q.singleAttempt) && !req.user) throw new HttpError(401, 'Bu testni yechish uchun saytga kiring');
     if (await usedSingle(q, req.user)) throw new HttpError(409, 'Siz bu testni allaqachon yechgansiz: uni faqat bir marta yechish mumkin');
