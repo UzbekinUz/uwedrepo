@@ -817,3 +817,22 @@ test("F.I.Sh.: talaba kiritadi, admin ko'radi va tuzatadi", async () => {
   const csv = (await api('GET', '/admin/export/users.csv', null, fx.t.admin)).j;
   assert.ok(csv.includes('Familiya') && csv.includes("Ro'ziyev"));
 });
+
+test('Test ochilish vaqti: shu vaqtgacha savollar yashirin va boshlab bo\'lmaydi', async () => {
+  const opensAt = new Date(Date.now() + 3600e3).toISOString();
+  const c = await api('POST', '/quizzes', { subject: String(fx.subject._id), title: 'Kelajakdagi test', opensAt, questions: [{ text: '2+2?', options: ['3', '4'], correct: 1 }] }, fx.t.admin);
+  assert.equal(c.s, 201);
+  const id = c.j._id;
+  const st = (await api('GET', `/quizzes/${id}`, null, fx.t.a)).j;
+  assert.equal(st.locked, true);
+  assert.equal(st.questions.length, 0);
+  assert.equal(st.count, 1);
+  assert.equal(new Date(st.opensAt).toISOString(), opensAt);
+  assert.equal((await api('POST', `/quizzes/${id}/start`, null, fx.t.a)).s, 403);
+  assert.equal((await api('POST', `/quizzes/${id}/attempt`, { answers: [1] }, fx.t.a)).s, 403);
+  assert.equal((await api('GET', `/quizzes/${id}`, null, fx.t.admin)).j.questions.length, 1, "admin oldindan ko'radi");
+  assert.ok((await api('GET', '/quizzes')).j.find((q) => q._id === id).opensAt);
+  await M.Quiz.updateOne({ _id: id }, { opensAt: new Date(Date.now() - 1000) });
+  assert.equal((await api('GET', `/quizzes/${id}`, null, fx.t.a)).j.questions.length, 1);
+  assert.equal((await api('POST', `/quizzes/${id}/attempt`, { answers: [1] }, fx.t.a)).j.score, 1);
+});

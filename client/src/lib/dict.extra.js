@@ -1,6 +1,10 @@
 // Bosh sahifa, tushuntirish va ogohlantirish bloklari: kalit — o'zbekcha, qiymat — [ruscha, inglizcha]
 export const extra = {
   // Umumiy
+  "Test {d} da ochiladi (Toshkent vaqti)": ["Тест откроется {d} (по Ташкенту)", "The test opens on {d} (Tashkent time)"],
+  "Vaqti kelganda sahifa o'zi yangilanadi va «Testni boshlash» tugmasi chiqadi.": ["Когда время наступит, страница обновится сама и появится кнопка «Начать тест».", "When the time comes, the page refreshes itself and the “Start” button appears."],
+  "Talabalar uchun {d} da ochiladi. Siz oldindan ko'rib turibsiz.": ["Для студентов откроется {d}. Вы видите заранее.", "Opens for students on {d}. You are previewing it."],
+  "Ochilish vaqti, Toshkent (bo'sh — darhol)": ["Время открытия, Ташкент (пусто — сразу)", "Opens at, Tashkent time (empty — now)"],
   "Familiya": ["Фамилия", "Last name"],
   "Ism": ["Имя", "First name"],
   "Otasining ismi": ["Отчество", "Patronymic"],

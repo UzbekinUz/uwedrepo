@@ -66,7 +66,7 @@ r.get(
         .lean(),
       Material.find({ subject: subject._id, status: 'approved' }).select('-body').sort({ order: 1, createdAt: -1 }).lean(),
       Exam.find({ subject: subject._id }).sort({ date: 1 }).lean(),
-      Quiz.find({ subject: subject._id, status: 'approved' }).select('title description byTutor attempts questions._id').sort({ createdAt: -1 }).lean(),
+      Quiz.find({ subject: subject._id, status: 'approved' }).select('title description byTutor attempts timeLimit opensAt questions._id').sort({ createdAt: -1 }).lean(),
     ]);
     const quizList = quizzes.map(({ questions, ...q }) => ({ ...q, count: questions.length }));
     res.json({ subject, tutors, materials, exams, quizzes: quizList });
