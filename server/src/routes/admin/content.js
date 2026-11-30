@@ -224,6 +224,16 @@ async function quizResults(id) {
   };
 }
 r.get('/quizzes/:id/attempts', wrap(async (req, res) => res.json(await quizResults(req.params.id))));
+// Natijalarni tozalash (masalan, sinov urinishlaridan keyin, rasmiy boshlanishdan oldin)
+r.delete('/quizzes/:id/attempts', wrap(async (req, res) => {
+  const quiz = await Quiz.findById(req.params.id);
+  if (!quiz) throw new HttpError(404, 'Test topilmadi');
+  const [a] = await Promise.all([QuizAttempt.deleteMany({ quiz: quiz._id }), QuizSession.deleteMany({ quiz: quiz._id })]);
+  quiz.attempts = 0;
+  await quiz.save();
+  audit(req, 'quiz.reset', `${quiz.title} (${quiz._id})`, { deleted: a.deletedCount });
+  res.json({ ok: true, deleted: a.deletedCount });
+}));
 r.get('/quizzes/:id/attempts.csv', wrap(async (req, res) => {
   const { ranking } = await quizResults(req.params.id);
   sendCsv(res, `test-natijalari-${req.params.id}.csv`, toCsv([

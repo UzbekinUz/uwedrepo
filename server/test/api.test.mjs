@@ -836,3 +836,17 @@ test('Test ochilish vaqti: shu vaqtgacha savollar yashirin va boshlab bo\'lmaydi
   assert.equal((await api('GET', `/quizzes/${id}`, null, fx.t.a)).j.questions.length, 1);
   assert.equal((await api('POST', `/quizzes/${id}/attempt`, { answers: [1] }, fx.t.a)).j.score, 1);
 });
+
+test('Admin test natijalarini tozalaydi', async () => {
+  const c = await api('POST', '/quizzes', { subject: String(fx.subject._id), title: 'Tozalanadigan', singleAttempt: true, questions: [{ text: '2+2?', options: ['3', '4'], correct: 1 }] }, fx.t.admin);
+  const id = c.j._id;
+  await api('POST', `/quizzes/${id}/start`, null, fx.t.a);
+  assert.equal((await api('POST', `/quizzes/${id}/attempt`, { answers: [1] }, fx.t.a)).s, 200);
+  assert.equal((await api('POST', `/quizzes/${id}/start`, null, fx.t.a)).s, 409);
+  assert.equal((await api('DELETE', `/admin/quizzes/${id}/attempts`, null, fx.t.a)).s, 403, 'faqat admin');
+  const r = await api('DELETE', `/admin/quizzes/${id}/attempts`, null, fx.t.admin);
+  assert.equal(r.j.deleted, 1);
+  assert.equal((await M.Quiz.findById(id)).attempts, 0);
+  assert.equal((await api('GET', `/admin/quizzes/${id}/attempts`, null, fx.t.admin)).j.ranking.length, 0);
+  assert.equal((await api('POST', `/quizzes/${id}/start`, null, fx.t.a)).s, 200, 'qayta yecha oladi');
+});
