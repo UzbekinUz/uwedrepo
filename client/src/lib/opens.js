@@ -3,7 +3,7 @@ const MONTHS = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avg
 /** "7-dekabr, 14:00" — Toshkent vaqtida */
 export function fmtOpens(d) {
   const parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Tashkent', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(d)).map((x) => [x.type, x.value]));
-  return `${parts.day}-${MONTHS[Number(parts.month) - 1]}, ${parts.hour}:${parts.minute}`;
+  return `${Number(parts.day)}-${MONTHS[Number(parts.month) - 1]}, ${parts.hour}:${parts.minute}`;
 }
 
 /** Ochilishgacha qolgan vaqt: "2 kun 03:15:09" */
