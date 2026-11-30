@@ -28,6 +28,24 @@ function Answers({ quiz, answers }) {
   );
 }
 
+/** Barcha natijalarni o'chirish: test rasmiy boshlanishidan oldin sinov urinishlarini tozalash uchun */
+function ResetResults({ id, count }) {
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  if (!count) return null;
+  const run = async () => {
+    if (!window.confirm(`Bu testning barcha natijalari (${count} ta urinish) butunlay o'chiriladi. Talabalar testni qaytadan yecha oladi. Davom etilsinmi?`)) return;
+    setBusy(true);
+    try { const r = await api(`/admin/quizzes/${id}/attempts`, { method: 'DELETE' }); setMsg(`${r.deleted} ta natija o'chirildi. Sahifani yangilang.`); } catch (e) { setMsg(e.message); } finally { setBusy(false); }
+  };
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      <button className="btn-ghost btn-sm text-red-700" onClick={run} disabled={busy}>Barcha natijalarni o'chirish</button>
+      {msg && <span className="text-sm font-medium text-slate-700">{msg}</span>}
+    </div>
+  );
+}
+
 /** Bitta test natijalari: kimlar yechgan, o'rtacha ball, qaysi savolda ko'p xato qilinadi */
 function Results({ id, onBack }) {
   const { meta } = useApp();
@@ -51,6 +69,7 @@ function Results({ id, onBack }) {
         {quiz.timeLimit > 0 && <Stat label="Vaqt chegarasi" value={`${quiz.timeLimit} daq.`} hint={summary.avgSec != null ? `o'rtacha sarflangan: ${mmss(summary.avgSec)}` : undefined} />}
         <Stat label="Kirmasdan yechganlar" value={anon} hint={summary.adminAttempts ? `admin sinovlari hisobga olinmadi: ${summary.adminAttempts}` : undefined} />
       </StatGrid>
+      <ResetResults id={quiz._id} count={rows.length + summary.adminAttempts} />
       <h3 className="text-xl font-extrabold">Reyting</h3>
       <p className="text-sm text-slate-600">Har bir talabaning eng yaxshi urinishi. Ball teng bo'lsa, tezroq yechgan yuqorida turadi. Qaysi savollarda xato qilganini ko'rish uchun qatorni bosing.</p>
       <Table head={["O'rin", 'Talaba', 'Fakultet, kurs', 'Natija', 'Sarflangan vaqt', 'Xato savollar', 'Urinishlar', 'Topshirgan']} empty={!ranking.length && "Hali saytga kirgan talabalardan hech kim yechmagan."}>
