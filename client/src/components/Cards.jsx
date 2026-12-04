@@ -1,7 +1,8 @@
 import { Link } from 'react-router-dom';
 import { Stars } from './ui.jsx';
+import { FollowButton } from './Follow.jsx';
 import { t } from '../lib/i18n.js';
-import { money, FORMAT_LABEL, LANG_LABEL, EXAM_LABEL, dateLong, daysLeft } from '../lib/format.js';
+import { money, FORMAT_LABEL, LANG_LABEL, EXAM_LABEL, MONTHS, dateLong, daysLeft, tz } from '../lib/format.js';
 
 export function TutorCard({ t: tutor }) {
   const name = tutor.user?.name?.trim() || '?';
@@ -51,4 +52,43 @@ export function ExamRow({ e }) {
       <span className="hidden text-sm font-semibold text-brand-700 sm:inline">{t('Tayyorlanish →')}</span>
     </Link>
   );
+}
+
+/** Fan kartasi: butun karta fan sahifasiga olib boradi, yulduzcha — alohida tugma (havola ichida emas) */
+export function SubjectCard({ s, big = false }) {
+  return (
+    <div className={`card-link relative flex flex-col ${big ? 'min-h-[10rem] gap-3 p-6' : 'gap-1 p-5'}`}>
+      <div className="flex items-start gap-3">
+        <span aria-hidden="true" className={`flex shrink-0 items-center justify-center rounded-xl bg-brand-50 font-display font-bold text-brand-700 ${big ? 'h-11 w-11 text-lg' : 'h-10 w-10'}`}>{Array.from(s.name.trim())[0] || '?'}</span>
+        <div className="min-w-0 flex-1 pt-1.5">
+          <Link to={`/subjects/${s._id}`} className={`font-bold leading-snug text-slate-900 after:absolute after:inset-0 after:rounded-2xl after:content-[''] ${big ? 'text-xl' : 'text-base'}`}>{s.name}</Link>
+          {s.category === 'extra' && <span className="chip ml-2 bg-brand-50 align-middle text-brand-700">{t("Qo'shimcha")}</span>}
+        </div>
+        <FollowButton subjectId={s._id} name={s.name} className="-mr-2 -mt-1" />
+      </div>
+      {big && s.description && <p className="line-clamp-2 text-sm text-slate-600">{s.description}</p>}
+      <div className={`text-sm text-slate-500 ${big ? 'mt-auto' : 'pl-[3.25rem]'}`}>
+        {s.tutorCount ? t('{n} ta repetitor', { n: s.tutorCount }) : t("Repetitor hali yo'q")} · {t('konspekt va testlar')}
+      </div>
+    </div>
+  );
+}
+
+/** Sana kvadrati: oy (qisqa) va kun */
+export function DateBox({ iso, strong = false }) {
+  const x = tz(iso);
+  return (
+    <span className={`flex h-14 w-[3.25rem] shrink-0 flex-col items-center justify-center rounded-xl ${strong ? 'bg-brand-600 text-white' : 'bg-white text-slate-900 ring-1 ring-inset ring-slate-300'}`}>
+      <span className={`text-[11px] font-semibold uppercase ${strong ? 'text-brand-50' : 'text-slate-500'}`}>{MONTHS[x.m].slice(0, 3)}</span>
+      <span className="text-lg font-bold leading-none">{x.d}</span>
+    </span>
+  );
+}
+
+/** «N kun qoldi» — bugun/ertaga alohida */
+export function leftLabel(iso) {
+  const n = daysLeft(iso);
+  if (n <= 0) return t('Bugun');
+  if (n === 1) return t('Ertaga');
+  return t('{n} kun qoldi', { n });
 }

@@ -1,4 +1,4 @@
-import { Exam, Quiz, User } from './models/index.js';
+import { Exam, Material, Quiz, User } from './models/index.js';
 import { bot, sendText } from './telegram.js';
 import { config } from './config.js';
 import { getSettings } from './settings.js';
@@ -38,6 +38,21 @@ export async function notifyNewQuiz(quizId) {
   if (!quiz?.subject) return null;
   const text = `📝 Yangi mashq testi: ${quiz.subject.name} — «${quiz.title}» (${quiz.questions.length} ta savol).\nYechish: ${origin()}/quizzes/${quiz._id}`;
   return broadcast(audienceFilter(quiz.subject), text);
+}
+
+/** Material tasdiqlanganda: shu fanni kuzatayotganlarga xabar (bir marta, muallifning o'ziga emas) */
+export async function notifyNewMaterial(materialId) {
+  if (!enabled()) return null;
+  const m = await Material.findOneAndUpdate({ _id: materialId, status: 'approved', notified: { $ne: true } }, { notified: true }, { new: true })
+    .select('title subject author url')
+    .populate('subject', 'name active')
+    .lean();
+  if (!m?.subject || m.subject.active === false) return null;
+  const link = m.url ? `${origin()}/subjects/${m.subject._id}` : `${origin()}/materials/${m._id}`;
+  const text = `📚 Yangi material: ${m.subject.name} — «${m.title}».\nOchish: ${link}\n(Siz bu fanni kuzatyapsiz. Kuzatishni fan sahifasida o'chirish mumkin.)`;
+  const filter = { followedSubjects: m.subject._id, telegramId: { $exists: true, $ne: null }, blocked: { $ne: true } };
+  if (m.author) filter._id = { $ne: m.author };
+  return broadcast(filter, text);
 }
 
 /** Ertangi nazoratlar uchun eslatma (har bir sana uchun bir marta) */

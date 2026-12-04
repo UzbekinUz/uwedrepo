@@ -207,7 +207,7 @@ export default function Quiz() {
                 <div className="grid gap-2">
                   {q.options.map((o, k) => {
                     const picked = (r ? r.chosen : answers[i]) === k;
-                    const tone = r ? (k === r.correct ? 'bg-emerald-100 text-emerald-900' : picked ? 'bg-red-100 text-red-900' : 'bg-slate-50 text-slate-700') : picked ? 'bg-slate-900 text-white' : 'bg-slate-50 text-slate-800 hover:bg-slate-100';
+                    const tone = r ? (k === r.correct ? 'bg-emerald-100 text-emerald-900' : picked ? 'bg-red-100 text-red-900' : 'bg-slate-50 text-slate-700') : picked ? 'bg-brand-600 text-white' : 'bg-slate-50 text-slate-800 hover:bg-slate-100';
                     return (
                       <label key={k} className={`flex cursor-pointer items-start gap-3 rounded-md px-4 py-3 transition ${tone} ${r ? 'cursor-default' : ''}`}>
                         <input type="radio" className="sr-only" name={`q-${i}`} disabled={!!result} checked={picked} onChange={() => setAnswers({ ...answers, [i]: k })} />

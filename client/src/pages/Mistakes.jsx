@@ -54,7 +54,7 @@ export default function Mistakes() {
                   <div className="whitespace-pre-line font-semibold text-slate-900">{x.text}</div>
                   <ul className="mt-3 space-y-1.5">
                     {x.options.map((o, i) => {
-                      const cls = !open ? 'bg-white/60 text-slate-700' : i === x.correct ? 'bg-emerald-100 text-emerald-900 font-semibold' : i === x.chosen ? 'bg-red-100 text-red-800 line-through' : 'bg-white/60 text-slate-500';
+                      const cls = !open ? 'bg-slate-50 text-slate-700' : i === x.correct ? 'bg-emerald-100 text-emerald-900 font-semibold' : i === x.chosen ? 'bg-red-100 text-red-800 line-through' : 'bg-slate-50 text-slate-500';
                       return <li key={i} className={`rounded-lg px-3 py-2 text-sm ${cls}`}>{String.fromCharCode(65 + i)}. {o}{open && i === x.chosen && ` — ${t('sizning javobingiz')}`}</li>;
                     })}
                   </ul>

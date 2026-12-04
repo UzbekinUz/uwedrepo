@@ -23,6 +23,8 @@ const userSchema = new Schema(
     telegram: { type: String, trim: true, maxlength: 64 },
     premiumUntil: Date, // Premium obuna shu vaqtgacha faol
     premiumTrialUsed: { type: Boolean, default: false }, // 7 kunlik bepul sinov bir marta beriladi
+    // Kuzatilayotgan fanlar: yangi material tasdiqlansa Telegram orqali xabar keladi, kabinetda ko'rinadi
+    followedSubjects: { type: [ref('Subject')], default: [] },
   },
   { timestamps: true }
 );
@@ -89,6 +91,7 @@ const materialSchema = new Schema(
     author: ref('User'),
     status: { type: String, enum: ['pending', 'approved'], default: 'pending' },
     premiumRewarded: { type: Boolean, default: false }, // muallifga tasdiqlangani uchun premium kunlar berilgan
+    notified: { type: Boolean, default: false }, // fanni kuzatayotganlarga 'yangi material' xabari yuborilganmi
   },
   { timestamps: true }
 );

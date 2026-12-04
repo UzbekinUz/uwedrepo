@@ -19,6 +19,7 @@ import TutorDashboard from './pages/TutorDashboard.jsx';
 import Pay from './pages/Pay.jsx';
 import Premium from './pages/Premium.jsx';
 import Mistakes from './pages/Mistakes.jsx';
+import Kabinet from './pages/Kabinet.jsx';
 // Admin kodi faqat adminlar ochganda yuklanadi (ommaviy sahifa yengil qoladi)
 const Admin = lazy(() => import('./pages/admin/index.jsx'));
 import Survey from './pages/Survey.jsx';
@@ -75,6 +76,7 @@ export default function App() {
             <Route path="quizzes/:id" element={<Quiz />} />
             <Route path="survey" element={<Survey />} />
             <Route path="my" element={<MyLessons />} />
+            <Route path="kabinet" element={<Kabinet />} />
             <Route path="tutor" element={<TutorDashboard />} />
             <Route path="pay/:id" element={<Pay />} />
             <Route path="premium" element={<Premium />} />

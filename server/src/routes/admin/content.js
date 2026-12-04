@@ -6,7 +6,7 @@ import { wrap, HttpError, escapeRegex } from '../../middleware/util.js';
 import { FACULTY_KEYS, EXAM_TYPES, MATERIAL_TYPES } from '../../data/meta.js';
 import { audit, toCsv, sendCsv } from './helpers.js';
 import { quizStats, pct } from '../../quizStats.js';
-import { notifyNewQuiz } from '../../reminders.js';
+import { notifyNewMaterial, notifyNewQuiz } from '../../reminders.js';
 import { getSettings } from '../../settings.js';
 import { addPremiumDays } from '../../premium.js';
 import { notifyUser } from '../../telegram.js';
@@ -149,6 +149,7 @@ r.post('/materials', wrap(async (req, res) => {
   if (!(await Subject.exists({ _id: data.subject }))) throw new HttpError(404, 'Fan topilmadi');
   const m = await Material.create({ ...data, url: '', author: req.user._id, status: 'approved' });
   audit(req, 'material.create', m.title);
+  notifyNewMaterial(m._id).catch((e) => console.error('[notify material]', e.message));
   res.status(201).json({ _id: m._id, title: m.title });
 }));
 r.put('/materials/:id', wrap(async (req, res) => {
@@ -163,6 +164,7 @@ r.patch('/materials/:id', wrap(async (req, res) => {
   const m = await Material.findByIdAndUpdate(req.params.id, { status }, { new: true });
   if (!m) throw new HttpError(404, 'Material topilmadi');
   audit(req, `material.${status}`, m.title);
+  if (status === 'approved') notifyNewMaterial(m._id).catch((e) => console.error('[notify material]', e.message));
   // Talaba yuklagan material birinchi marta tasdiqlansa — muallifga bepul premium kunlar
   const days = getSettings().premium.rewardDays;
   if (status === 'approved' && m.author && days > 0 && String(m.author) !== String(req.user._id)) {

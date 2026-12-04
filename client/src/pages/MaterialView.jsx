@@ -72,11 +72,11 @@ export default function MaterialView() {
       <div className="print:hidden"><ReadingBar /></div>
       <PageTitle back={subjectId ? { to: `/subjects/${subjectId}`, label: m.subject.name } : { to: '/materials', label: t('Materiallar') }} title={short(m.title)}>
         <div className="flex w-full flex-wrap gap-2 text-sm font-semibold">
-          {m.order > 0 && <span className="rounded-full bg-brand-300 px-3 py-1 text-slate-900">{m.order}-mavzu</span>}
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-white"><Icon name="clock" size={16} /> ≈ {stats.minutes} daqiqa</span>
-          {stats.examples > 0 && <span className="rounded-full bg-white/10 px-3 py-1 text-white">{stats.examples} ta misol</span>}
-          {stats.questions > 0 && <span className="rounded-full bg-white/10 px-3 py-1 text-white">{stats.questions} ta test savoli</span>}
-          {isDone && <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-400/20 px-3 py-1 text-emerald-200"><Icon name="check" size={16} /> O'zlashtirilgan</span>}
+          {m.order > 0 && <span className="rounded-full bg-brand-100 px-3 py-1 text-brand-700">{m.order}-mavzu</span>}
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-slate-700"><Icon name="clock" size={16} /> ≈ {stats.minutes} daqiqa</span>
+          {stats.examples > 0 && <span className="rounded-full bg-slate-100 px-3 py-1 text-slate-700">{stats.examples} ta misol</span>}
+          {stats.questions > 0 && <span className="rounded-full bg-slate-100 px-3 py-1 text-slate-700">{stats.questions} ta test savoli</span>}
+          {isDone && <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-emerald-800"><Icon name="check" size={16} /> O'zlashtirilgan</span>}
           <button type="button" onClick={savePdf} className="inline-flex items-center gap-1.5 rounded-full bg-amber-300 px-3 py-1 text-amber-950 hover:bg-amber-200" title={premium ? t('Konspektni PDF qilib saqlash yoki chop etish') : t('Premium imkoniyati')}>
             ⬇ PDF{!premium && ' · ★'}
           </button>
@@ -88,7 +88,7 @@ export default function MaterialView() {
         <div className="no-scrollbar -mx-4 mb-6 flex gap-2 overflow-x-auto px-4 lg:hidden print:hidden">
           {sib.map((x) => (
             <Link key={x._id} to={`/materials/${x._id}`}
-              className={`shrink-0 rounded-full px-3.5 py-1.5 text-sm font-semibold transition ${x._id === m._id ? 'bg-slate-900 text-white' : 'bg-white text-slate-700 ring-1 ring-slate-200'}`}>
+              className={`shrink-0 rounded-full px-3.5 py-1.5 text-sm font-semibold transition ${x._id === m._id ? 'bg-brand-600 text-white' : 'bg-white text-slate-700 ring-1 ring-slate-200'}`}>
               {done.has(x._id) && '✓ '}{x.order || ''}{x.order ? '. ' : ''}{short(x.title)}
             </Link>
           ))}
@@ -162,8 +162,8 @@ export default function MaterialView() {
                 <ol className="max-h-[50vh] space-y-0.5 overflow-y-auto pr-1">
                   {sib.map((x) => (
                     <li key={x._id}>
-                      <Link to={`/materials/${x._id}`} className={`flex items-start gap-2 rounded-lg px-2 py-1.5 text-sm transition ${x._id === m._id ? 'bg-slate-900 font-semibold text-white' : 'text-slate-700 hover:bg-slate-50'}`}>
-                        <span className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[0.7rem] font-bold ${done.has(x._id) ? 'bg-emerald-500 text-white' : x._id === m._id ? 'bg-white/15' : 'bg-slate-100 text-slate-500'}`}>{done.has(x._id) ? '✓' : x.order || '•'}</span>
+                      <Link to={`/materials/${x._id}`} className={`flex items-start gap-2 rounded-lg px-2 py-1.5 text-sm transition ${x._id === m._id ? 'bg-brand-50 font-semibold text-brand-700' : 'text-slate-700 hover:bg-slate-50'}`}>
+                        <span className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[0.7rem] font-bold ${done.has(x._id) ? 'bg-emerald-500 text-white' : x._id === m._id ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-500'}`}>{done.has(x._id) ? '✓' : x.order || '•'}</span>
                         <span>{short(x.title)}</span>
                       </Link>
                     </li>
