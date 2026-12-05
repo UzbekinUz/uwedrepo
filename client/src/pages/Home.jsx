@@ -1,15 +1,14 @@
 import { useState } from 'react';
 import { useSeo } from '../lib/seo.js';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useApp } from '../context/App.jsx';
 import PrefPicker from '../components/PrefPicker.jsx';
 import { ExamRow, TutorCard } from '../components/Cards.jsx';
-import { Accordion, CountUp, Icon, IconBadge, Item, Reveal, Stagger, StarField } from '../components/Motion.jsx';
+import { Accordion, Icon, IconBadge, Item, Reveal, Stagger, StarField } from '../components/Motion.jsx';
 import { HeroBg, Spinner, Tabs, useFetch } from '../components/ui.jsx';
 import { qs } from '../api.js';
 import { t } from '../lib/i18n.js';
-import { daysLeft, dateLong, EXAM_LABEL, money } from '../lib/format.js';
 
 const wrap = 'mx-auto max-w-6xl px-4 sm:px-6';
 const h2 = 'text-[clamp(1.75rem,4.2vw,3.25rem)] font-extrabold leading-[1.04] tracking-[-0.03em]';
@@ -68,92 +67,121 @@ const faq = (meta) => [
   [t('Nazorat sanalari qayerdan olinadi?'), t("Sanalarni admin kiritadi. Hozircha demo sanalar turibdi; rasmiy jadval e'lon qilingach yangilanadi. Muhim sanani doim dekanat jadvali bilan solishtiring.")],
 ];
 
-/** Ismning birinchi harfi (emoji va maxsus shrift harflari ham buzilmasin) */
-const initial = (name = '') => Array.from(name.trim())[0] || '?';
+/* ---------- Bosh qism: "Orbita" ---------- */
 
-/** Hero kartasi: nozik shaffof fon, yengil soya */
-const glass = 'rounded-2xl bg-white/[0.06] p-5 ring-1 ring-white/10 backdrop-blur-sm sm:p-6';
+// Fan chiplari va sayyoralarning orbitadagi joyi: markazdan siljish (px). xl — faqat keng ekranda.
+const CHIP_SPOTS = [
+  { x: -404, y: -147 }, { x: 404, y: -147 }, { x: -404, y: 147 }, { x: 404, y: 147 },
+  { x: -467, y: 327, xl: true }, { x: 467, y: 327, xl: true },
+];
+const PLANETS = [
+  { key: 'tutors', label: 'repetitor', x: 467, y: -318, size: 92 },
+  { key: 'subjects', label: 'fan', x: -560, y: 0, size: 104 },
+  { key: 'quizzes', label: 'test', x: 560, y: 0, size: 84 },
+];
+const at = ({ x, y }) => ({ left: `calc(50% + ${x}px)`, top: `calc(50% + ${y}px)` });
 
-/** Eng yaqin nazorat: kunlar sanab chiqadi */
-function ExamCard({ exam }) {
-  const left = Math.max(daysLeft(exam.date), 0);
+/** Kurs tanlovi: ixcham "pill", bosilganda tanlash maydoni ochiladi */
+function CoursePill() {
+  const { pref, meta } = useApp();
+  const [edit, setEdit] = useState(!pref);
+  const faculty = meta?.faculties?.find((f) => f.key === pref?.faculty);
+  if (edit || !pref) {
+    return (
+      <div className="w-full max-w-xl rounded-2xl bg-white/[0.06] p-4 text-left ring-1 ring-white/10">
+        <div className="mb-2 text-sm font-medium text-slate-300">{t('Fakultet va kursingizni tanlang:')}</div>
+        <div className="text-slate-900"><PrefPicker /></div>
+        {pref && <button type="button" onClick={() => setEdit(false)} className="mt-3 text-sm font-semibold text-brand-300 hover:text-white">{t('Tayyor')}</button>}
+      </div>
+    );
+  }
   return (
-    <Link to={`/subjects/${exam.subject?._id}`} className={`${glass} group flex items-center gap-5 transition hover:bg-white/[0.1]`}>
-      <CountUp to={left} duration={1.6} className="text-6xl font-extrabold leading-none tracking-[-0.05em] text-brand-300 sm:text-7xl" />
-      <div className="min-w-0">
-        <div className="text-xs font-semibold uppercase tracking-wider text-brand-300">{t('kun qoldi')}</div>
-        <div className="mt-1 truncate text-lg font-bold text-white">{exam.subject?.name}</div>
-        <div className="text-sm text-slate-300">{EXAM_LABEL[exam.type]} · {dateLong(exam.date)}</div>
-      </div>
-    </Link>
-  );
-}
-
-/** Mashq testi kartasi (nazorat sanasi bo'lmasa ham hero bo'sh qolmasin) */
-function QuizCard({ quiz }) {
-  return (
-    <Link to={`/quizzes/${quiz._id}`} className={`${glass} group block transition hover:bg-white/[0.1]`}>
-      <div className="flex items-center justify-between gap-3">
-        <span className="inline-flex items-center gap-2 rounded-full bg-brand-300/15 px-3 py-1 text-xs font-semibold text-brand-300"><Icon name="check" size={14} />{t('Mashq testi')}</span>
-        <span className="text-sm text-slate-300">{t('{n} ta savol', { n: quiz.count })}</span>
-      </div>
-      <div className="mt-3 line-clamp-2 text-lg font-bold leading-snug text-white">{quiz.title}</div>
-      <div className="mt-1 text-sm text-slate-300">{quiz.subject?.name}</div>
-      <div className="mt-4 flex items-center justify-between">
-        <span className="text-sm text-slate-400">{quiz.attempts ? t('{n} marta yechilgan', { n: quiz.attempts }) : t('Birinchi bo\'lib yeching')}</span>
-        <span className="font-semibold text-brand-300 transition group-hover:translate-x-1">{t('Yechish →')}</span>
-      </div>
-    </Link>
-  );
-}
-
-/** Tavsiya etilgan repetitor (hero uchun ixcham) */
-function TutorMini({ tutor }) {
-  return (
-    <Link to={`/tutors/${tutor._id}`} className="group block rounded-2xl bg-white p-5 text-slate-900 shadow-2xl shadow-black/30 transition hover:-translate-y-0.5 sm:p-6">
-      <div className="flex items-center gap-3">
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand-600 text-lg font-bold text-white">{initial(tutor.user?.name)}</div>
-        <div className="min-w-0 flex-1">
-          <div className="truncate font-bold">{tutor.user?.name}</div>
-          <div className="text-sm text-slate-600">{tutor.ratingCount ? `★ ${tutor.ratingAvg.toFixed(1)} (${tutor.ratingCount})` : t('Yangi repetitor')}</div>
-        </div>
-        {tutor.featured && <span className="chip bg-brand-100 text-brand-700">{t('Tavsiya')}</span>}
-      </div>
-      <p className="mt-3 line-clamp-2 text-sm text-slate-700">{tutor.headline}</p>
-      <div className="mt-4 flex items-end justify-between gap-3">
-        <div className="flex flex-wrap gap-1.5">{tutor.subjects?.slice(0, 2).map((s) => <span key={s._id} className="chip bg-slate-100 text-slate-700">{s.name}</span>)}</div>
-        <div className="shrink-0 text-right"><div className="font-extrabold text-brand-700">{money(tutor.pricePerHour)}</div><div className="text-xs text-slate-500">{t('soatiga')}</div></div>
-      </div>
-    </Link>
-  );
-}
-
-/** Hero o'ng tomoni: haqiqiy ma'lumotdan kartalar. Ma'lumot yo'q bo'lsa karta chiqmaydi. */
-function HeroCards({ exam, quiz, tutor, stats }) {
-  const nums = stats && [[stats.tutors, 'repetitor'], [stats.subjects, 'fan'], [stats.quizzes, 'test']].filter(([n]) => n);
-  return (
-    <div className="relative space-y-4 lg:pl-6">
-      {exam ? <ExamCard exam={exam} /> : quiz && <QuizCard quiz={quiz} />}
-      {tutor && <div className="lg:-ml-10 lg:mr-6"><TutorMini tutor={tutor} /></div>}
-      {nums?.length > 0 && (
-        <div className="flex flex-wrap gap-2">
-          {nums.map(([n, l]) => <span key={l} className="rounded-full bg-white/[0.06] px-4 py-2 text-sm text-slate-200 ring-1 ring-white/10"><b className="text-white">{n}</b> {t(l)}</span>)}
-        </div>
-      )}
+    <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2">
+      <span className="inline-flex items-center gap-2 rounded-full bg-white/[0.08] px-3.5 py-2 text-sm font-medium text-brand-100 ring-1 ring-white/15">
+        <span aria-hidden="true" className="h-2 w-2 rounded-full bg-brand-300" />{faculty ? t(faculty.name) : ''} · {t('{n}-kurs', { n: pref.year })}
+      </span>
+      <button type="button" onClick={() => setEdit(true)} className="text-sm font-semibold text-brand-300 hover:text-white">{t("O'zgartirish")}</button>
     </div>
   );
 }
 
-/** Repetitorlar avatarlari: ishonch belgisi */
-function TutorFaces({ tutors, total }) {
-  if (!tutors?.length) return null;
+function SubjectChip({ s, spot, i }) {
   return (
-    <Link to="/tutors" className="mt-8 inline-flex items-center gap-3 text-sm text-slate-300 hover:text-white">
-      <span className="flex -space-x-2">
-        {tutors.slice(0, 5).map((x) => <span key={x._id} className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-600 text-sm font-bold text-white ring-2 ring-field">{initial(x.user?.name)}</span>)}
-      </span>
-      <span>{t('{n} ta tekshirilgan repetitor', { n: total || tutors.length })}</span>
-    </Link>
+    <div className={`absolute -translate-x-1/2 -translate-y-1/2 ${spot.xl ? 'hidden xl:block' : ''}`} style={at(spot)}>
+      <Link to={`/subjects/${s._id}`} className={`${i % 2 ? 'orb-slow' : 'orb'} flex max-w-[11rem] items-center gap-2 whitespace-nowrap rounded-full bg-field/75 px-4 py-2.5 text-[15px] font-semibold text-brand-100 ring-1 ring-brand-300/35 backdrop-blur-sm transition hover:bg-brand-300/20 hover:text-white`}>
+        <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-brand-300" /><span className="truncate">{s.name}</span>
+      </Link>
+    </div>
+  );
+}
+
+function Planet({ p, n, i }) {
+  return (
+    <div className="absolute hidden -translate-x-1/2 -translate-y-1/2 xl:block" style={at(p)}>
+      <div className={`${i % 2 ? 'orb' : 'orb-slow'} flex flex-col items-center justify-center rounded-full text-field shadow-[0_0_40px_rgba(94,224,210,0.35)]`}
+        style={{ width: p.size, height: p.size, background: 'radial-gradient(circle at 30% 30%, #5EE0D2, #0A7E7A 70%)' }}>
+        <span className="font-extrabold leading-none" style={{ fontSize: Math.round(p.size / 3) }}>{n}</span>
+        <span className="text-xs font-bold">{t(p.label)}</span>
+      </div>
+    </div>
+  );
+}
+
+function OrbitHero({ subjects, stats }) {
+  const navigate = useNavigate();
+  const [q, setQ] = useState('');
+  const chips = (subjects || []).filter((s) => s.category !== 'extra').slice(0, CHIP_SPOTS.length);
+  const nums = PLANETS.map((p) => [p, stats?.[p.key] || 0]).filter(([, n]) => n);
+  const search = (e) => { e.preventDefault(); navigate(`/subjects${qs({ q: q.trim() })}`); };
+
+  return (
+    <section className="relative overflow-hidden bg-field text-white lg:min-h-[46rem]">
+      <HeroBg />
+      {/* Orbitalar (bezak) — faqat katta ekranda */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 hidden lg:block">
+        {[[600, 0.22], [860, 0.16], [1140, 0.1]].map(([d, o]) => (
+          <div key={d} className="absolute left-1/2 top-1/2 rounded-full border" style={{ width: d, height: d, marginLeft: -d / 2, marginTop: -d / 2, borderColor: `rgba(94,224,210,${o})` }} />
+        ))}
+      </div>
+      <div className="hidden lg:block">
+        {chips.map((s, i) => <SubjectChip key={s._id} s={s} spot={CHIP_SPOTS[i]} i={i} />)}
+        {nums.map(([p, n], i) => <Planet key={p.key} p={p} n={n} i={i} />)}
+      </div>
+
+      {/* Joylashuv tashqi blokda: framer-motion transform'i markazlashni buzmasin */}
+      <div className="relative mx-auto max-w-2xl px-4 py-14 sm:py-20 lg:absolute lg:left-1/2 lg:top-1/2 lg:w-[38rem] lg:max-w-none lg:-translate-x-1/2 lg:-translate-y-1/2 lg:px-0 lg:py-0">
+      <motion.div className="flex flex-col items-center gap-6 text-center"
+        initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}>
+        <CoursePill />
+        <h1 className="text-[clamp(2.4rem,5.2vw,3.9rem)] font-extrabold leading-[1.02] tracking-[-0.035em]">
+          {t('Bugun nimani')}<br /><span className="text-brand-300">{t("o'rganamiz?")}</span>
+        </h1>
+        <p className="max-w-lg text-lg leading-relaxed text-slate-300">{t("Kursingizdagi har bir fan atrofida — konspekt, mashq testi va repetitor. Fan nomini yozing yoki fanlaringizdan birini tanlang.")}</p>
+        <form role="search" onSubmit={search} className="flex w-full items-center gap-2 rounded-full bg-white py-1.5 pl-5 pr-1.5 shadow-[0_20px_60px_rgba(0,0,0,0.35)]">
+          <Icon name="search" size={22} className="shrink-0 text-slate-500" />
+          <label htmlFor="hero-q" className="sr-only">{t('Qidirish')}</label>
+          <input id="hero-q" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('Fan nomi, masalan: Ekonomika')}
+            className="h-12 min-w-0 flex-1 bg-transparent text-base text-slate-900 outline-none placeholder:text-slate-400 sm:text-lg" />
+          <button type="submit" className="btn-primary h-12 shrink-0 px-6 text-base">{t('Qidirish')}</button>
+        </form>
+        {/* Telefonda va o'rta ekranda: fanlar va raqamlar oddiy qatorda */}
+        {chips.length > 0 && (
+          <div className="flex flex-wrap justify-center gap-2 lg:hidden">
+            {chips.map((s) => <Link key={s._id} to={`/subjects/${s._id}`} className="rounded-full bg-white/[0.08] px-3.5 py-1.5 text-sm font-medium text-brand-100 ring-1 ring-white/15 hover:bg-white/15">{s.name}</Link>)}
+          </div>
+        )}
+        <div className="flex flex-wrap justify-center gap-3">
+          <Link to="/tutors" className="btn bg-brand-300 px-7 py-3 text-base text-slate-900 hover:bg-white">{t('Repetitor topish')}</Link>
+          <Link to="/quizzes" className="btn bg-white/10 px-7 py-3 text-base text-white hover:bg-white/20">{t('Mashq testlari')}</Link>
+        </div>
+        {nums.length > 0 && (
+          <div className="flex flex-wrap justify-center gap-x-6 gap-y-1 text-sm text-slate-300 xl:hidden">
+            {nums.map(([p, n]) => <span key={p.key}><b className="text-lg text-white">{n}</b> {t(p.label)}</span>)}
+          </div>
+        )}
+      </motion.div>
+      </div>
+    </section>
   );
 }
 
@@ -162,6 +190,7 @@ export default function Home() {
   const filter = qs({ faculty: pref?.faculty, year: pref?.year });
   const exams = useFetch(`/exams${filter}`);
   const tutors = useFetch(`/tutors${filter}`);
+  const subjects = useFetch(`/subjects${filter}`);
   const stats = useFetch('/stats');
   const quizzes = useFetch('/quizzes');
   const [who, setWho] = useState('student');
@@ -170,53 +199,8 @@ export default function Home() {
 
   return (
     <>
-      {/* 1. Hero */}
-      <section className="relative overflow-hidden bg-field text-white">
-        <HeroBg />
-        <div className={`${wrap} relative grid grid-cols-1 gap-12 py-14 sm:py-20 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:items-center lg:gap-14`}>
-          <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}>
-            <span className="inline-flex items-center gap-2 rounded-full bg-white/[0.08] px-3.5 py-1.5 text-sm font-medium text-brand-100 ring-1 ring-white/10">
-              <span className="h-2 w-2 animate-pulse rounded-full bg-brand-300" />{t('Pilot · talabalar uchun bepul')}
-            </span>
-            <h1 className="mt-5 text-[clamp(2.25rem,4.6vw,3.4rem)] font-extrabold leading-[1.02] tracking-[-0.035em]">
-              <span className="lg:whitespace-nowrap">{t('UWED talabalari uchun')}</span><br /><span className="text-brand-300">{t('repetitorlar va testlar')}</span>
-            </h1>
-            <p className="mt-6 max-w-xl text-lg text-slate-300">{t("Repetitorlar, materiallar, nazoratlar kalendari va fan guruhlari. Kursingizga moslashtirilgan, narxlari ochiq, sharhlari haqiqiy.")}</p>
-            <ul className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-base text-white">
-              {[t('Ro\'yxatdan o\'tish bepul'), t('Parol kerak emas'), t("Birinchi darsga chegirma")].map((x) => (
-                <li key={x} className="flex items-center gap-2"><Icon name="check" size={20} className="text-brand-300" />{x}</li>
-              ))}
-            </ul>
-            <div className="mt-8 max-w-xl rounded-2xl bg-white/[0.06] p-4 ring-1 ring-white/10">
-              <div className="mb-2 text-sm font-medium text-slate-300">{t('Fakultet va kursingizni tanlang:')}</div>
-              <div className="text-slate-900"><PrefPicker /></div>
-            </div>
-            <div className="mt-6 flex flex-wrap gap-3">
-              <Link to="/tutors" className="btn bg-brand-300 px-7 py-3 text-base text-slate-900 hover:bg-white">{t('Repetitor topish')}</Link>
-              <Link to="/subjects" className="btn bg-white/10 px-7 py-3 text-base text-white hover:bg-white/20">{t("Fanlarimni ko'rish")}</Link>
-              <Link to="/quizzes" className="btn bg-white/10 px-7 py-3 text-base text-white hover:bg-white/20">{t("Testlarni ko'rish")}</Link>
-            </div>
-            <TutorFaces tutors={tutors.data} total={stats.data?.tutors} />
-          </motion.div>
-          <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}>
-            {exams.loading || tutors.loading ? <Spinner /> : (
-              <HeroCards exam={exams.data?.[0]} quiz={quizzes.data?.[0]} tutor={tutors.data?.[0]} stats={stats.data} />
-            )}
-          </motion.div>
-        </div>
-      </section>
-
-      {/* 2. Haqiqiy raqamlar */}
-      <section className="bg-brand-700 text-white">
-        <Stagger className={`${wrap} grid grid-cols-2 gap-8 py-10 sm:py-12 lg:grid-cols-4`}>
-          {[['subjects', 'Fanlar'], ['tutors', 'Repetitorlar'], ['materials', 'Materiallar'], ['quizzes', 'Mashq testlari']].map(([k, label]) => (
-            <Item key={k}>
-              <CountUp to={stats.data?.[k] || 0} className="block text-5xl font-extrabold tracking-[-0.04em] sm:text-6xl" />
-              <div className="mt-1 text-base text-brand-100">{t(label)}</div>
-            </Item>
-          ))}
-        </Stagger>
-      </section>
+      {/* 1. Bosh qism: qidiruv markazda, kurs fanlari orbitada */}
+      <OrbitHero subjects={subjects.data} stats={stats.data} />
 
       {/* 3. Sayt nima qila oladi */}
       <section className={`${wrap} mt-24 sm:mt-32`} id="imkoniyatlar">

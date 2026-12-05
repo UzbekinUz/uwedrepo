@@ -40,6 +40,16 @@ export const redesign = {
   'Narx, reyting va sharhlar ochiq. Har bir repetitor tekshirilgan.': ['Цены, рейтинг и отзывы открыты. Каждый репетитор проверен.', 'Prices, ratings and reviews are public. Every tutor is verified.'],
   'Barcha repetitorlar →': ['Все репетиторы →', 'All tutors →'],
 
+  // Bosh qism: Orbita
+  'Bugun nimani': ['Что будем', 'What shall we'],
+  "o'rganamiz?": ['изучать сегодня?', 'learn today?'],
+  "Kursingizdagi har bir fan atrofida — konspekt, mashq testi va repetitor. Fan nomini yozing yoki fanlaringizdan birini tanlang.": [
+    'Вокруг каждого предмета вашего курса — конспекты, тренировочные тесты и репетиторы. Введите название предмета или выберите один из своих.',
+    'Every subject in your year comes with notes, practice tests and tutors. Type a subject or pick one of yours.',
+  ],
+  "O'zgartirish": ['Изменить', 'Change'],
+  Tayyor: ['Готово', 'Done'],
+
   // Kartalar va sanalar
   '{n} ta repetitor': ['{n} репетитор(ов)', '{n} tutor(s)'],
   "Repetitor hali yo'q": ['Репетиторов пока нет', 'No tutors yet'],
