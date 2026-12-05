@@ -254,7 +254,7 @@ export default function RegisterFlow() {
               <label className="label !mb-0 flex flex-col gap-1.5">{t('Ism')}
                 <input className={inputCls} value={first} onChange={(e) => setFirst(e.target.value)} placeholder="Ali" autoComplete="given-name" maxLength={40} required />
               </label>
-              <label className="label !mb-0 flex flex-col gap-1.5 sm:col-span-2">{t('Otasining ismi')} <span className="text-slate-400">({t('ixtiyoriy')})</span>
+              <label className="label !mb-0 flex flex-col gap-1.5 sm:col-span-2"><span>{t('Otasining ismi')} <span className="text-slate-400">({t('ixtiyoriy')})</span></span>
                 <input className={inputCls} value={middle} onChange={(e) => setMiddle(e.target.value)} autoComplete="additional-name" maxLength={40} />
               </label>
             </div>
