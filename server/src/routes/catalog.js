@@ -9,6 +9,7 @@ import { bot } from '../telegram.js';
 import { getSettings } from '../settings.js';
 import { FACULTIES, FORMATS, LANGUAGES, MATERIAL_TYPES, EXAM_TYPES, FACULTY_KEYS } from '../data/meta.js';
 import { providerStatus } from '../payments/config.js';
+import { notifyNewMaterial } from '../reminders.js';
 
 const r = Router();
 
@@ -131,6 +132,7 @@ r.post(
       author: req.user._id,
       status: req.user.role === 'admin' ? 'approved' : 'pending', // moderatsiya
     });
+    if (material.status === 'approved') notifyNewMaterial(material._id).catch((e) => console.error('[notify material]', e.message));
     res.status(201).json(material);
   })
 );

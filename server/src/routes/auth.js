@@ -48,6 +48,7 @@ const publicUser = (u) => ({
   role: u.role,
   faculty: u.faculty,
   year: u.year,
+  followedSubjects: (u.followedSubjects || []).map(String),
   telegram: u.telegram,
   phone: u.phone,
 });

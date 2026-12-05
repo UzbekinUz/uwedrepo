@@ -33,6 +33,12 @@ Foydalanuvchi parol o'rniga Telegram bot orqali kirishadi: saytda «Telegram orq
 
 Bot long polling bilan ishlaydi (webhook va ochiq domen kerak emas). Bir vaqtda faqat bitta server nusxasi botni tinglashi mumkin. Kod 10 daqiqa amal qiladi, bir marta ishlatiladi, 5 ta noto'g'ri urinishdan keyin bloklanadi.
 
+## Shaxsiy kabinet va fanni kuzatish
+
+`/kabinet` — talabaning bosh paneli: yaqin nazoratlar, fanlar bo'yicha tayyorlik (har testdagi eng yaxshi natijaning o'rtachasi, yechilmagan test 0%), tugallanmagan yoki oxirgi test, xatolar soni, yozilgan darslar va kuzatilayotgan fanlar. Ma'lumot `GET /api/me/dashboard` dan keladi.
+
+Fan kartasidagi ★ — fanni kuzatish (`PUT/DELETE /api/me/follows/:subjectId`, ko'pi bilan 30 ta). Kuzatilgan fanga material tasdiqlansa (yoki admin konspekt qo'shsa), Telegram bot kuzatuvchilarga bir marta xabar yuboradi (muallifning o'ziga emas). Admin «Sozlamalar»da Telegram eslatmalarini o'chirsa, bu xabarlar ham ketmaydi.
+
 ## Yo'riqnoma
 
 Ishlatish bo'yicha oddiy tilda qo'llanma (sinash, joylashtirish, admin va kundalik ishlar): [YORIQNOMA.md](YORIQNOMA.md).
@@ -67,12 +73,12 @@ Til almashtirgich sarlavhada. Matnlar `client/src/lib/dict.js` da: kalit — o'z
 ```
 server/src
   models/index.js     barcha Mongoose modellari
-  routes/             auth, catalog (fan/nazorat/material), tutors, bookings, admin, public (so'rovnoma, tashrif)
+  routes/             auth, catalog (fan/nazorat/material), tutors, bookings, admin, public (so'rovnoma, tashrif), me (fanni kuzatish, shaxsiy kabinet)
   lib.js              bo'sh slotlar, narx/komissiya hisobi
   payments/           to'lov: config (rejim, kalitlar), index (checkout, to'lovni yakunlash), payme.js (Merchant API), click.js (Shop API)
 client/src
-  pages/              Home, Subjects, Tutors, TutorDetail, Calendar, Materials, MyLessons, TutorDashboard, Admin, Survey
-  components/         Layout, Cards, PrefPicker, ui
+  pages/              Home, Kabinet (shaxsiy kabinet), Subjects, Tutors, TutorDetail, Calendar, Materials, MyLessons, TutorDashboard, Admin, Survey
+  components/         Layout, Cards, Follow (fanni kuzatish), PrefPicker, ui
 ```
 
 ## Asosiy qoidalar (serverda majburiy)

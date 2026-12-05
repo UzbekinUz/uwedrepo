@@ -30,16 +30,21 @@ export function HeroBg() {
   );
 }
 
-/** Sahifa sarlavhasi: bosh sahifadagidek to'q fonli to'liq kenglikdagi bant. back = { to, label } */
+/** Sahifa sarlavhasi: oq to'liq kenglikdagi bant, ostida ingichka chiziq. back = { to, label } */
 export function PageTitle({ title, sub, children, back }) {
   return (
-    <section className="relative left-1/2 -mt-12 mb-10 w-screen -translate-x-1/2 overflow-hidden bg-field text-white sm:-mt-16 print:hidden">
-      <HeroBg />
-      <div className="relative mx-auto flex max-w-6xl flex-wrap items-end justify-between gap-4 px-4 py-10 sm:px-6 sm:py-14">
+    <section className="relative left-1/2 -mt-12 mb-10 w-screen -translate-x-1/2 border-b border-slate-200 bg-white sm:-mt-16 print:hidden">
+      <div className="mx-auto flex max-w-6xl flex-wrap items-end justify-between gap-4 px-4 py-8 sm:px-6 sm:py-10">
         <div className="max-w-3xl">
-          {back && <Link to={back.to} className="mb-4 inline-block text-sm font-semibold text-brand-300 hover:text-white">← {back.label}</Link>}
-          <h1 className="text-[clamp(2rem,5vw,3.75rem)] font-extrabold leading-[1.02] tracking-[-0.03em] text-white">{title}</h1>
-          {sub && <p className="mt-4 text-base text-slate-300 sm:text-lg">{sub}</p>}
+          {back && (
+            <nav aria-label={t("Yo'l")} className="mb-3 flex flex-wrap items-center gap-2 text-sm text-slate-500">
+              <Link to="/" className="hover:text-brand-700">{t('Bosh sahifa')}</Link>
+              <span aria-hidden="true">/</span>
+              <Link to={back.to} className="font-semibold text-brand-700 hover:text-brand-600">{back.label}</Link>
+            </nav>
+          )}
+          <h1 className="font-display text-[clamp(1.9rem,4vw,2.75rem)] font-bold leading-[1.08] tracking-[-0.02em] text-slate-900">{title}</h1>
+          {sub && <p className="mt-3 text-base text-slate-600 sm:text-lg">{sub}</p>}
         </div>
         {children}
       </div>

@@ -1,16 +1,18 @@
 import { useState } from 'react';
 import { useSeo } from '../lib/seo.js';
-import { Link } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { useApp } from '../context/App.jsx';
 import PrefPicker from '../components/PrefPicker.jsx';
 import { Hint } from '../components/Motion.jsx';
 import { Empty, ErrorBox, PageTitle, Spinner, useFetch } from '../components/ui.jsx';
+import { SubjectCard } from '../components/Cards.jsx';
 import { qs } from '../api.js';
 import { t } from '../lib/i18n.js';
 
 export default function Subjects() {
   const { pref } = useApp();
-  const [q, setQ] = useState('');
+  const [sp] = useSearchParams();
+  const [q, setQ] = useState(() => sp.get('q') || ''); // bosh sahifadagi qidiruvdan kelishi mumkin
   useSeo("UWED fanlari: repetitor, material va testlar", "UWED talabalari uchun fanlar ro'yxati: har bir fan bo'yicha repetitorlar, o'quv materiallari, mashq testlari va nazorat sanalari.");
   const { data, loading, error } = useFetch(`/subjects${qs({ faculty: pref?.faculty, year: pref?.year, q })}`);
 
@@ -24,22 +26,14 @@ export default function Subjects() {
       <Hint className="mb-8" title={t("Fanlar ro'yxati qanday tuziladi")}>
         <p>{t("Ro'yxat tanlagan fakultet va kursingizga qarab chiqadi. «Qo'shimcha» belgisi — hamma kurs uchun ochiq fanlar (masalan IELTS yoki Dasturlash).")}</p>
         <p>{t("Fan ichida repetitorlar, materiallar, nazorat sanalari va Telegram guruhi bor.")}</p>
+        <p>{t("★ — fanni kuzatish: yangi material tasdiqlansa Telegram'da xabar keladi, fan shaxsiy kabinetingizda ko'rinadi.")}</p>
       </Hint>
       <ErrorBox error={error} />
       {loading ? <Spinner /> : !data?.length ? (
         <Empty>{t("Bu kurs uchun fanlar hali kiritilmagan. Admin panel orqali qo'shiladi.")}</Empty>
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {data.map((s) => (
-            <Link key={s._id} to={`/subjects/${s._id}`} className="card-link flex min-h-[11rem] flex-col p-6">
-              <div className="flex items-start justify-between gap-2">
-                <h3 className="text-2xl font-extrabold leading-tight tracking-tight text-slate-900">{s.name}</h3>
-                {s.category === 'extra' && <span className="chip shrink-0 bg-brand-100 text-brand-700">{t("Qo'shimcha")}</span>}
-              </div>
-              {s.description && <p className="mt-2 text-base text-slate-700">{s.description}</p>}
-              <div className="mt-auto pt-4 text-base"><span className="text-3xl font-extrabold tracking-tight text-brand-700">{s.tutorCount}</span> <span className="text-slate-600">{t('repetitor')}</span></div>
-            </Link>
-          ))}
+          {data.map((s) => <SubjectCard key={s._id} s={s} big />)}
         </div>
       )}
     </>

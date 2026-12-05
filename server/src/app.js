@@ -17,6 +17,7 @@ import pub from './routes/public.js';
 import quizzes from './routes/quizzes.js';
 import payments from './routes/payments.js';
 import premium from './routes/premium.js';
+import me from './routes/me.js';
 import { parseErrorBody } from './payments/payme.js';
 import { createSeoRouter } from './seo.js';
 import { handleUpdate, webhookPath, webhookSecret } from './telegram.js';
@@ -78,6 +79,7 @@ app.use('/api/tutors', tutors);
 app.post('/api/quizzes/:id/explain', limiter(100)); // AI so'rovlari pulli: IP bo'yicha qo'shimcha cheklov
 app.use('/api/quizzes', quizzes);
 app.use('/api/admin', admin);
+app.use('/api/me', me);
 // Cheklov faqat yozuvchi ochiq yo'llarga (ommaviy katalog GET so'rovlari cheklanmaydi)
 app.use(['/api/survey', '/api/track'], limiter(300));
 app.use('/api', pub);

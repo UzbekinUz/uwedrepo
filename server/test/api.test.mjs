@@ -850,3 +850,95 @@ test('Admin test natijalarini tozalaydi', async () => {
   assert.equal((await api('GET', `/admin/quizzes/${id}/attempts`, null, fx.t.admin)).j.ranking.length, 0);
   assert.equal((await api('POST', `/quizzes/${id}/start`, null, fx.t.a)).s, 200, 'qayta yecha oladi');
 });
+
+test("fanni kuzatish: qo'shish, takror, olib tashlash, noto'g'ri fan, /auth/me da ko'rinadi", async () => {
+  const sid = String(fx.subject._id);
+  assert.equal((await api('PUT', `/me/follows/${sid}`)).s, 401, 'faqat kirganlarga');
+  let r = await api('PUT', `/me/follows/${sid}`, null, fx.t.b);
+  assert.equal(r.s, 200);
+  assert.deepEqual(r.j.followedSubjects, [sid]);
+  r = await api('PUT', `/me/follows/${sid}`, null, fx.t.b);
+  assert.deepEqual(r.j.followedSubjects, [sid], 'takror qo\'shilmaydi');
+  assert.deepEqual((await api('GET', '/auth/me', null, fx.t.b)).j.user.followedSubjects, [sid]);
+  assert.equal((await api('PUT', '/me/follows/nope', null, fx.t.b)).s, 404);
+  assert.equal((await api('PUT', '/me/follows/000000000000000000000000', null, fx.t.b)).s, 404);
+  const hidden = await M.Subject.create({ name: 'Arxiv fan', faculty: 'xim', years: [1], active: false });
+  assert.equal((await api('PUT', `/me/follows/${hidden._id}`, null, fx.t.b)).s, 404, 'yashirin fanni kuzatib bo\'lmaydi');
+  r = await api('DELETE', `/me/follows/${sid}`, null, fx.t.b);
+  assert.deepEqual(r.j.followedSubjects, []);
+  await hidden.deleteOne();
+});
+
+test("fanni kuzatish: 30 tadan oshmaydi", async () => {
+  const many = await M.Subject.insertMany(Array.from({ length: 31 }, (_, i) => ({ name: `Ko'p fan ${i}`, faculty: 'all', years: [1] })));
+  for (const s of many.slice(0, 30)) assert.equal((await api('PUT', `/me/follows/${s._id}`, null, fx.t.b)).s, 200);
+  assert.equal((await api('PUT', `/me/follows/${many[30]._id}`, null, fx.t.b)).s, 409);
+  assert.equal((await api('PUT', `/me/follows/${many[0]._id}`, null, fx.t.b)).s, 200, 'kuzatilayotganini qayta bosish xato emas');
+  await M.User.updateOne({ _id: fx.studentB._id }, { followedSubjects: [] });
+  await M.Subject.deleteMany({ _id: { $in: many.map((s) => s._id) } });
+});
+
+test("yangi material: faqat fanni kuzatayotganlarga, bir marta, muallifning o'ziga emas", async () => {
+  const tg = await import('../src/telegram.js');
+  const { notifyNewMaterial } = await import('../src/reminders.js');
+  tg.bot.username = 'testbot';
+  try {
+    await api('PUT', `/me/follows/${fx.subject._id}`, null, fx.t.a);
+    await api('PUT', `/me/follows/${fx.subject._id}`, null, fx.t.b);
+    // Talaba B yuborgan havola: tasdiqlanguncha hech kimga xabar ketmaydi
+    const sub = await api('POST', '/materials', { subject: String(fx.subject._id), title: 'Talaba konspekti', type: 'konspekt', url: 'https://example.com/k' }, fx.t.b);
+    assert.equal(sub.s, 201);
+    tgCalls.length = 0;
+    await new Promise((ok) => setTimeout(ok, 200));
+    assert.equal(tgCalls.filter((c) => /Yangi material/.test(c.text)).length, 0);
+    assert.equal((await api('PATCH', `/admin/materials/${sub.j._id}`, { status: 'approved' }, fx.t.admin)).s, 200);
+    await new Promise((ok) => setTimeout(ok, 400));
+    const sent = tgCalls.filter((c) => /Yangi material/.test(c.text));
+    assert.deepEqual(sent.map((c) => c.chat_id), ['1001'], "faqat A ga (B — muallif)");
+    assert.match(sent[0].text, /Talaba konspekti/);
+    assert.equal(await notifyNewMaterial(sub.j._id), null, 'ikkinchi marta yuborilmaydi');
+    // Kuzatmaydigan talaba xabar olmaydi
+    await api('DELETE', `/me/follows/${fx.subject._id}`, null, fx.t.a);
+    tgCalls.length = 0;
+    const adm = await api('POST', '/admin/materials', { subject: String(fx.subject._id), title: 'Admin konspekti', body: 'Bu konspekt matni yigirma belgidan uzun.' }, fx.t.admin);
+    assert.equal(adm.s, 201);
+    await new Promise((ok) => setTimeout(ok, 400));
+    assert.deepEqual(tgCalls.filter((c) => /Yangi material/.test(c.text)).map((c) => c.chat_id), ['1002'], 'admin materiali B ga (kuzatyapti)');
+  } finally {
+    tg.bot.username = '';
+    await M.User.updateMany({}, { followedSubjects: [] });
+  }
+});
+
+test("shaxsiy kabinet: nazoratlar, tayyorlik, xatolar soni, darslar, kuzatilayotgan fanlar", async () => {
+  assert.equal((await api('GET', '/me/dashboard')).s, 401);
+  await M.User.updateOne({ _id: fx.studentA._id }, { faculty: 'xim', year: 1 });
+  const exam = await M.Exam.create({ subject: fx.subject._id, type: 'yakuniy', date: new Date(Date.now() + 5 * 86400e3) });
+  const q1 = await api('POST', '/quizzes', { subject: String(fx.subject._id), title: 'Kabinet testi 1', questions: [{ text: '1+1?', options: ['1', '2'], correct: 1 }, { text: '2+2?', options: ['4', '5'], correct: 0 }] }, fx.t.admin);
+  await api('POST', '/quizzes', { subject: String(fx.subject._id), title: 'Kabinet testi 2', questions: [{ text: '3+3?', options: ['6', '7'], correct: 0 }] }, fx.t.admin);
+  await api('POST', `/quizzes/${q1.j._id}/start`, null, fx.t.a);
+  assert.equal((await api('POST', `/quizzes/${q1.j._id}/attempt`, { answers: [1, 1] }, fx.t.a)).j.score, 1);
+  await api('PUT', `/me/follows/${fx.subject._id}`, null, fx.t.a);
+
+  const r = await api('GET', '/me/dashboard', null, fx.t.a);
+  assert.equal(r.s, 200);
+  assert.deepEqual(r.j.course, { faculty: 'xim', year: 1 });
+  assert.ok(r.j.exams.some((e) => String(e._id) === String(exam._id) && e.subject.name === 'Fan'));
+  const row = r.j.readiness.find((x) => x.subject.name === 'Fan');
+  assert.ok(row && row.attempted >= 1 && row.total >= 2);
+  assert.ok(row.percent > 0 && row.percent < 100);
+  assert.equal(r.j.lastAttempt.quiz.title, 'Kabinet testi 1');
+  assert.equal(r.j.lastAttempt.score, 1);
+  assert.ok(r.j.mistakes >= 1, "2+2 ga xato javob");
+  assert.ok(r.j.followed.some((f) => f.name === 'Fan' && f.newMaterials >= 1));
+  assert.ok(Array.isArray(r.j.lessons) && typeof r.j.lessonCount === 'number');
+  // Boshqa talabaning ma'lumoti aralashmaydi
+  const fresh = await M.User.create({ name: 'Yangi talaba', telegramId: '1999' });
+  const other = await api('GET', '/me/dashboard', null, signToken(fresh));
+  assert.equal(other.j.lastAttempt, null);
+  assert.equal(other.j.mistakes, 0);
+  assert.deepEqual(other.j.followed, []);
+  await fresh.deleteOne();
+  await exam.deleteOne();
+  await M.User.updateMany({}, { followedSubjects: [] });
+});

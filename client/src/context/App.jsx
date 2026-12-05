@@ -57,6 +57,8 @@ export function AppProvider({ children }) {
     if (!getToken()) return null;
     try { const u = (await api('/auth/me')).user; setUser(u); return u; } catch { return null; }
   }, []);
+  // Fanni kuzatish/olib tashlashdan keyin: server qaytargan ro'yxat bilan foydalanuvchini yangilash
+  const setFollowed = useCallback((ids) => setUser((u) => (u ? { ...u, followedSubjects: ids } : u)), []);
   const savePref = useCallback(async (p) => {
     write('pref', p); setPref(p);
     if (getToken()) api('/auth/me', { method: 'PATCH', body: p }).then((r) => setUser(r.user)).catch(() => {});
@@ -65,6 +67,6 @@ export function AppProvider({ children }) {
   const [lang, setLangState] = useState(getLang());
   const changeLang = useCallback((l) => { setLang(l); setLangState(l); }, []);
 
-  const value = { user, meta, ready, pref: effective, login, logout, refreshUser, savePref, lang, changeLang };
+  const value = { user, meta, ready, pref: effective, login, logout, refreshUser, savePref, setFollowed, lang, changeLang };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
