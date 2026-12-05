@@ -89,7 +89,7 @@ export default function SubjectDetail() {
           <FollowButton subjectId={subject._id} name={subject.name} label />
           {subject.telegramGroup ? (
             <a href={subject.telegramGroup} target="_blank" rel="noopener noreferrer" className="btn-primary">{t("Telegram guruhga qo'shilish")}</a>
-          ) : <span className="chip bg-slate-100 text-slate-600">{t("Telegram guruh hali yo'q")}</span>}
+          ) : <span className="chip bg-white/10 text-slate-300">{t("Telegram guruh hali yo'q")}</span>}
         </div>
       </PageTitle>
       <Tabs tabs={tabs} value={tab} onChange={setTab} />
