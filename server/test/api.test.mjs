@@ -942,3 +942,14 @@ test("shaxsiy kabinet: nazoratlar, tayyorlik, xatolar soni, darslar, kuzatilayot
   await exam.deleteOne();
   await M.User.updateMany({}, { followedSubjects: [] });
 });
+
+test("ro'yxatdan o'tish oldidan kurs ko'rinishi: faqat sonlar, kirmasdan", async () => {
+  const r = await api('GET', '/preview?faculty=xim&year=1');
+  assert.equal(r.s, 200);
+  assert.ok(r.j.subjects >= 1);
+  assert.equal(typeof r.j.tutors, 'number');
+  assert.equal(typeof r.j.quizzes, 'number');
+  assert.ok('nextExam' in r.j && 'nextQuiz' in r.j);
+  assert.equal((await api('GET', '/preview?faculty=nope&year=1')).s, 400);
+  assert.equal((await api('GET', '/preview?faculty=xim&year=9')).s, 400);
+});

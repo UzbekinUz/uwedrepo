@@ -6,6 +6,7 @@ import { ErrorBox, Field } from '../components/ui.jsx';
 import { Hint, Icon } from '../components/Motion.jsx';
 import { t } from '../lib/i18n.js';
 import { useSeo } from '../lib/seo.js';
+import RegisterFlow from './RegisterFlow.jsx';
 
 const benefits = () => [
   t("Repetitorga dars bron qilish va platforma ichida to'lash"),
@@ -211,6 +212,8 @@ export function Register() {
   const { meta } = useApp();
   const { state } = useLocation();
   useSeo("Ro'yxatdan o'tish", '', { noindex: true });
+  // Telegram bot ulangan bo'lsa: uch qadamli jonli forma (koshin fonida talaba kartasi)
+  if (meta.telegramLogin && meta.registrationOpen) return <RegisterFlow />;
   return (
     <Shell title={t("Ro'yxatdan o'tish")}
       sub={meta.telegramLogin ? t("Parol shart emas: Telegram bot orqali kod olasiz.") : t("Telegram bot hali sozlanmagan, hozircha email bilan ro'yxatdan o'ting.")}
