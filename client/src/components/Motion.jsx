@@ -24,10 +24,6 @@ const PATHS = {
   search: ['M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14z', 'M21 21l-5-5'],
   chat: ['M4 5h16v11H9l-5 4z', 'M8 9h8', 'M8 12h5'],
   plus: ['M12 5v14', 'M5 12h14'],
-  chevron: ['M9 6l6 6-6 6'],
-  users: ['M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6z', 'M17 11a2.5 2.5 0 1 0 0-5', 'M3 20c1-3.5 3.5-5 6-5s5 1.5 6 5', 'M15 15.5c2.5-.5 5 1 6 4.5'],
-  bell: ['M6 9a6 6 0 1 1 12 0c0 6 2 7 2 7H4s2-1 2-7', 'M10 20a2 2 0 0 0 4 0'],
-  play: ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z', 'M10 8.5v7l5.5-3.5z'],
 };
 
 /** Ko'ringanda chiziladigan ikonka; `float` bo'lsa, yengil suzib turadi.
@@ -137,7 +133,7 @@ const KINDS = {
 export function Hint({ kind = 'info', title, children, className = '' }) {
   const k = KINDS[kind];
   return (
-    <motion.div role={kind === 'warn' ? 'alert' : 'note'} className={`flex gap-4 rounded-xl p-4 sm:p-5 ${k.box} ${className}`}
+    <motion.div role={kind === 'warn' ? 'alert' : 'note'} className={`flex gap-4 rounded-md p-4 sm:p-5 ${k.box} ${className}`}
       initial={{ opacity: 0, y: 12 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.45 }}>
       <motion.span className={`mt-0.5 shrink-0 ${k.ic}`} animate={kind === 'warn' ? { rotate: [0, -8, 8, -4, 0] } : { scale: [1, 1.12, 1] }}
         transition={{ duration: kind === 'warn' ? 1.2 : 2.4, repeat: Infinity, repeatDelay: kind === 'warn' ? 3.5 : 1.5 }}>

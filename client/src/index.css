@@ -5,22 +5,22 @@
 @layer base {
   html { scroll-behavior: smooth; }
   body { @apply bg-slate-50 text-slate-900 antialiased; font-feature-settings: 'tnum' 1; }
-  ::selection { @apply bg-brand-100 text-slate-900; }
-  :focus-visible { @apply outline-none ring-2 ring-brand-600 ring-offset-2 ring-offset-white; }
-  h1, h2, h3 { @apply font-display; text-wrap: balance; }
+  ::selection { @apply bg-brand-300 text-slate-900; }
+  :focus-visible { @apply outline-none ring-2 ring-brand-500 ring-offset-2 ring-offset-slate-50; }
+  h1, h2, h3 { text-wrap: balance; }
 }
 
 @layer components {
-  /* Tugmalar: yumaloq burchak (to'liq doira emas), tekis rang, kamida 44px balandlik */
-  .btn { @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50; }
+  /* Tugmalar: to'liq yumaloq, tekis rang, soyasiz */
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50; }
   .btn-primary { @apply btn bg-brand-600 text-white hover:bg-brand-700; }
-  .btn-ghost { @apply btn bg-white text-slate-800 ring-1 ring-inset ring-slate-300 hover:bg-slate-50; }
+  .btn-ghost { @apply btn bg-slate-100 text-slate-800 hover:bg-slate-200; }
   .btn-danger { @apply btn bg-red-700 text-white hover:bg-red-800; }
-  .btn-sm { @apply min-h-[36px] rounded-lg px-3.5 py-1.5 text-xs; }
-  /* Yuzalar: oq karta, ingichka chegara (shisha effekti olib tashlandi — matn har doim aniq o'qiladi) */
-  .glass { @apply rounded-2xl bg-white ring-1 ring-slate-200; box-shadow: 0 1px 2px rgba(15, 27, 26, 0.04); }
+  .btn-sm { @apply px-3.5 py-1.5 text-xs; }
+  /* Yuzalar: shisha effekti (bosh sahifadagi kartalar kabi) — yarim shaffof, orqa fon xiralashadi */
+  .glass { @apply rounded-2xl bg-white/55 ring-1 ring-white/70 backdrop-blur-xl; box-shadow: 0 8px 30px rgba(14, 38, 39, 0.06); }
   .card { @apply glass; }
-  .card-link { @apply card transition hover:ring-brand-600; }
+  .card-link { @apply card transition hover:bg-white/80; }
   .no-scrollbar { scrollbar-width: none; }
   .no-scrollbar::-webkit-scrollbar { display: none; }
   /* Formulalar: matematik shrift */
@@ -30,14 +30,11 @@
   /* Tugmalar qatori: kompyuterda pastga o'raladi, telefonda ikki qatorli karusel (yonga suriladi) */
   .chip-row { @apply no-scrollbar -mx-4 grid snap-x auto-cols-max grid-flow-col grid-rows-2 gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex sm:flex-wrap sm:overflow-visible sm:px-0; }
   .chip-row > * { @apply snap-start whitespace-nowrap; }
-  .input { @apply min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-brand-600; }
+  .input { @apply w-full rounded-md border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-brand-600; }
   .label { @apply mb-1.5 block text-sm font-medium text-slate-600; }
-  .chip { @apply inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold; }
-  .choice { @apply cursor-pointer rounded-full bg-white px-4 py-2 text-sm font-medium text-slate-700 ring-1 ring-inset ring-slate-200 transition hover:bg-brand-50 hover:text-brand-700; }
-  .choice-on { @apply bg-brand-600 text-white ring-brand-600 hover:bg-brand-600 hover:text-white; }
-  /* Bo'lim sarlavhasi (bosh sahifa va kabinet) */
-  .h-section { @apply font-display text-[clamp(1.6rem,3.2vw,2.25rem)] font-bold leading-[1.1] tracking-[-0.02em] text-slate-900; }
-  .eyebrow { @apply text-xs font-bold uppercase tracking-[0.08em] text-slate-500; }
+  .chip { @apply inline-flex items-center rounded-full px-3 py-1 text-xs font-medium; }
+  .choice { @apply cursor-pointer rounded-full bg-slate-100 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-200; }
+  .choice-on { @apply bg-slate-900 text-white hover:bg-slate-900; }
   .rise { animation: rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) both; }
 }
 

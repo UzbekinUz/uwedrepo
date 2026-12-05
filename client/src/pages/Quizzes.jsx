@@ -10,7 +10,7 @@ import { t } from '../lib/i18n.js';
 
 const Pill = ({ on, onClick, children }) => (
   <button type="button" onClick={onClick} aria-pressed={on}
-    className={`choice snap-start whitespace-nowrap font-semibold ${on ? 'choice-on' : ''}`}>
+    className={`snap-start whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition ${on ? 'bg-slate-900 text-white shadow-sm' : 'bg-white/60 text-slate-700 ring-1 ring-white/80 backdrop-blur-md hover:bg-white hover:ring-brand-300'}`}>
     {children}
   </button>
 );
