@@ -21,6 +21,30 @@ r.get(
   })
 );
 
+// Ro'yxatdan o'tish sahifasi uchun: tanlangan kursda nima borligi (kirmasdan ochiq, faqat sonlar)
+r.get(
+  '/preview',
+  wrap(async (req, res) => {
+    const { faculty, year } = z.object({ faculty: z.enum(FACULTY_KEYS), year: z.coerce.number().int().min(1).max(4) }).parse(req.query);
+    const subs = await Subject.find({ active: { $ne: false }, faculty: { $in: [faculty, 'all'] }, years: year }).select('_id').lean();
+    const ids = subs.map((s) => s._id);
+    const now = new Date();
+    const [tutors, quizzes, exam, soon] = await Promise.all([
+      Tutor.countDocuments({ status: 'approved', subjects: { $in: ids } }),
+      Quiz.countDocuments({ status: 'approved', subject: { $in: ids } }),
+      Exam.findOne({ subject: { $in: ids }, date: { $gte: now } }).sort({ date: 1 }).populate('subject', 'name').lean(),
+      Quiz.findOne({ status: 'approved', subject: { $in: ids }, opensAt: { $gt: now } }).sort({ opensAt: 1 }).select('title opensAt').lean(),
+    ]);
+    res.json({
+      subjects: ids.length,
+      tutors,
+      quizzes,
+      nextExam: exam ? { date: exam.date, type: exam.type, subject: exam.subject?.name } : null,
+      nextQuiz: soon ? { title: soon.title, opensAt: soon.opensAt } : null,
+    });
+  })
+);
+
 // Pilot ko'rsatkichi "saytga kirganlar": anonim sessiya identifikatori bo'yicha
 r.post(
   '/track',
