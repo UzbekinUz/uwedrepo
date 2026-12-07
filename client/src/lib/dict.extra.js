@@ -1,6 +1,12 @@
 // Bosh sahifa, tushuntirish va ogohlantirish bloklari: kalit — o'zbekcha, qiymat — [ruscha, inglizcha]
 export const extra = {
   // Umumiy
+  "{d} da boshlanadi": ["Начнётся {d}", "Starts {d}"],
+  "Test ochiq": ["Тест открыт", "The test is open"],
+  "Hozir yechish →": ["Решить сейчас →", "Take it now →"],
+  "Qadalgan": ["Закреплено", "Pinned"],
+  "bir marta yechiladi": ["решается один раз", "one attempt"],
+  "Testni ochish": ["Открыть тест", "Open the test"],
   "O'z talaba kartangizni yasang": ["Создайте свою студенческую карту", "Make your student card"],
   "O'ng tomonda yozganingiz shu kartaga tushib boradi. Kod tasdiqlangach, karta muhrlanadi.": ["То, что вы пишете справа, появляется на карте. После подтверждения кода на карту ставится печать.", "What you type on the right fills this card. Once the code is confirmed, the card gets stamped."],
   "UWEDRepo talaba kartasi": ["Студенческая карта UWEDRepo", "UWEDRepo student card"],

@@ -229,6 +229,7 @@ const settingsSchema = new Schema({
   aiEnabled: Boolean, // testlardagi "Nega noto'g'ri?" AI izohi
   aiDailyLimit: Number, // bitta talabaga kuniga nechta AI izoh
   telegramReminders: Boolean, // nazorat eslatmalari va yangi test xabarlari
+  pinnedQuiz: { type: String, default: "" }, // qadalgan test (id) — saytga kirganda tepada ko'rinadi
   premium: {
     enabled: Boolean,
     priceMonth: Number,

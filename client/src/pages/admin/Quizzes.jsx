@@ -120,6 +120,9 @@ export default function Quizzes() {
   const { run, err, msg } = useAct();
   const reload = () => setN((x) => x + 1);
   const setSt = (id, s) => run(async () => { await api(`/admin/quizzes/${id}`, { method: 'PATCH', body: { status: s } }); reload(); });
+  const pinnedNow = useFetch('/pinned', [n]);
+  const pinned = pinnedNow.data?._id || '';
+  const pin = (id) => run(async () => { await api('/admin/pinned', { method: 'PUT', body: { quiz: id } }); reload(); }, id ? "Test qadaldi: saytga kirgan hamma uni tepada ko'radi" : 'Qadash olib tashlandi');
   const del = (q) => window.confirm(`«${q.title}» testi, uning natijalari va AI izohlari o'chiriladi. Davom etasizmi?`) && run(async () => { await api(`/admin/quizzes/${q._id}`, { method: 'DELETE' }); reload(); }, "O'chirildi");
   const open = (id) => run(async () => setEdit(await api(`/quizzes/${id}/full`)));
 
@@ -160,6 +163,7 @@ export default function Quizzes() {
                 <div className="flex flex-wrap gap-1.5">
                   {q.status !== 'approved' && <button className="btn-primary btn-sm" onClick={() => setSt(q._id, 'approved')}>Tasdiqlash</button>}
                   {q.status === 'approved' && <button className="btn-ghost btn-sm" onClick={() => setSt(q._id, 'hidden')}>Yashirish</button>}
+                  {q.status === 'approved' && <button className={`btn-sm btn ${pinned === q._id ? 'bg-amber-300 text-amber-950 hover:bg-amber-200' : 'btn-ghost'}`} onClick={() => pin(pinned === q._id ? '' : q._id)}>{pinned === q._id ? '📌 Qadalgan · olib tashlash' : '📌 Qadash'}</button>}
                   <button className="btn-ghost btn-sm" onClick={() => setResults(q._id)}>Natijalar</button>
                   <button className="btn-ghost btn-sm" onClick={() => open(q._id)}>Tahrirlash</button>
                   <button className="btn-ghost btn-sm text-red-700" onClick={() => del(q)}>O'chirish</button>

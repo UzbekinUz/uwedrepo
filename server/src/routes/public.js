@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { Survey, Visit, Subject, Tutor, Material, Exam, Quiz } from '../models/index.js';
 import { wrap } from '../middleware/util.js';
+import { getSettings } from '../settings.js';
 import { FACULTY_KEYS } from '../data/meta.js';
 
 const r = Router();
@@ -18,6 +19,16 @@ r.get(
       Quiz.countDocuments({ status: 'approved' }),
     ]);
     res.json({ subjects, tutors, materials, exams, quizzes });
+  })
+);
+
+// Qadalgan test: sarlavha ostidagi chiziq va bosh sahifadagi karta uchun (faqat qisqa ma'lumot)
+r.get(
+  '/pinned',
+  wrap(async (_req, res) => {
+    const id = getSettings().pinnedQuiz;
+    const q = id ? await Quiz.findOne({ _id: id, status: 'approved' }).select('title description opensAt timeLimit singleAttempt questions._id').populate('subject', 'name').lean() : null;
+    res.json(q ? { _id: q._id, title: q.title, description: q.description, opensAt: q.opensAt || null, timeLimit: q.timeLimit || 0, singleAttempt: !!q.singleAttempt, count: q.questions.length, subject: q.subject?.name || '' } : null);
   })
 );
 
