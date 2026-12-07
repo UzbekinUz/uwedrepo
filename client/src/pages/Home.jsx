@@ -3,6 +3,7 @@ import { useSeo } from '../lib/seo.js';
 import { Link, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useApp } from '../context/App.jsx';
+import { PinnedCard } from '../components/Pinned.jsx';
 import PrefPicker from '../components/PrefPicker.jsx';
 import { ExamRow, TutorCard } from '../components/Cards.jsx';
 import { Accordion, Icon, IconBadge, Item, Reveal, Stagger, StarField } from '../components/Motion.jsx';
@@ -200,6 +201,7 @@ export default function Home() {
   return (
     <>
       {/* 1. Bosh qism: qidiruv markazda, kurs fanlari orbitada */}
+      <PinnedCard />
       <OrbitHero subjects={subjects.data} stats={stats.data} />
 
       {/* 3. Sayt nima qila oladi */}

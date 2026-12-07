@@ -7,7 +7,7 @@ import { FACULTY_KEYS, EXAM_TYPES, MATERIAL_TYPES } from '../../data/meta.js';
 import { audit, toCsv, sendCsv } from './helpers.js';
 import { quizStats, pct } from '../../quizStats.js';
 import { notifyNewMaterial, notifyNewQuiz } from '../../reminders.js';
-import { getSettings } from '../../settings.js';
+import { getSettings, saveSettings } from '../../settings.js';
 import { addPremiumDays } from '../../premium.js';
 import { notifyUser } from '../../telegram.js';
 
@@ -255,6 +255,14 @@ r.get('/quizzes/:id/attempts.csv', wrap(async (req, res) => {
     { label: 'Boshlagan', get: (x) => x.startedAt },
     { label: 'Topshirgan', get: (x) => x.createdAt },
   ], ranking));
+}));
+// Testni qadash: saytga kirgan hamma sarlavha ostida ko'radi ('' — olib tashlash)
+r.put('/pinned', wrap(async (req, res) => {
+  const { quiz } = z.object({ quiz: z.union([z.string().regex(/^[a-f0-9]{24}$/), z.literal('')]) }).parse(req.body);
+  if (quiz && !(await Quiz.exists({ _id: quiz, status: 'approved' }))) throw new HttpError(400, "Faqat ko'rinadigan (tasdiqlangan) testni qadash mumkin");
+  await saveSettings({ pinnedQuiz: quiz });
+  audit(req, quiz ? 'quiz.pin' : 'quiz.unpin', quiz || '-');
+  res.json({ pinnedQuiz: quiz });
 }));
 r.patch('/quizzes/:id', wrap(async (req, res) => {
   const { status } = z.object({ status: z.enum(['approved', 'pending', 'hidden']) }).parse(req.body);

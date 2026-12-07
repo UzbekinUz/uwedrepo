@@ -11,6 +11,7 @@ const defaults = () => ({
   aiEnabled: true,
   aiDailyLimit: 10,
   telegramReminders: true,
+  pinnedQuiz: '', // saytga kirganda hammaga ko'rinadigan (qadalgan) test
   premium: { enabled: true, priceMonth: 19000, priceSemester: 59000, priceYear: 149000, lessonDiscount: 5, aiDailyLimit: 100, trialDays: 7, rewardDays: 7 },
 });
 

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useApp } from '../context/App.jsx';
+import { PinnedBar } from './Pinned.jsx';
 import { LANGS, t } from '../lib/i18n.js';
 
 const links = [
@@ -134,6 +135,7 @@ export default function Layout() {
         )}
       </header>
 
+      <PinnedBar />
       <main className={home ? 'flex-1' : 'mx-auto w-full max-w-6xl flex-1 px-4 py-12 sm:px-6 sm:py-16'}>
         <motion.div key={pathname} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease: 'easeOut' }}><Outlet /></motion.div>
       </main>

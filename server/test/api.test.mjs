@@ -953,3 +953,19 @@ test("ro'yxatdan o'tish oldidan kurs ko'rinishi: faqat sonlar, kirmasdan", async
   assert.equal((await api('GET', '/preview?faculty=nope&year=1')).s, 400);
   assert.equal((await api('GET', '/preview?faculty=xim&year=9')).s, 400);
 });
+
+test("testni qadash: admin qadaydi, hamma ko'radi, olib tashlanadi", async () => {
+  const c = await api('POST', '/quizzes', { subject: String(fx.subject._id), title: 'Qadaladigan test', timeLimit: 45, questions: [{ text: '2+2?', options: ['3', '4'], correct: 1 }] }, fx.t.admin);
+  assert.equal((await api('GET', '/pinned')).j, null);
+  assert.equal((await api('PUT', '/admin/pinned', { quiz: c.j._id }, fx.t.a)).s, 403);
+  assert.equal((await api('PUT', '/admin/pinned', { quiz: c.j._id }, fx.t.admin)).s, 200);
+  const p = (await api('GET', '/pinned')).j;
+  assert.equal(p.title, 'Qadaladigan test');
+  assert.equal(p.count, 1);
+  assert.equal(p.timeLimit, 45);
+  assert.equal(p.questions, undefined, "savollar oshkor emas");
+  await api('PATCH', `/admin/quizzes/${c.j._id}`, { status: 'hidden' }, fx.t.admin);
+  assert.equal((await api('GET', '/pinned')).j, null, 'yashirilgan test chiqmaydi');
+  assert.equal((await api('PUT', '/admin/pinned', { quiz: c.j._id }, fx.t.admin)).s, 400);
+  assert.equal((await api('PUT', '/admin/pinned', { quiz: '' }, fx.t.admin)).s, 200);
+});
