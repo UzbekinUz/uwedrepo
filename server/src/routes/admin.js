@@ -8,13 +8,19 @@ import { cancelBooking, createBooking, rescheduleBooking, setAttendance } from '
 import { findSlots } from '../slots.js';
 import { addDays, fromLocal, isDateStr, local, todayStr, toMin } from '../time.js';
 import { botLink } from '../telegram.js';
-import { adminBookingView, isValidSlug, objectId, slotView, uniqueSlug } from '../views.js';
+import { adminBookingView, isValidSlug, objectId, slotView, uniqueSlug, userName } from '../views.js';
 import { sha } from './auth.js';
 
 const r = Router();
 r.use(requireSession);
 
 /* ---------- validatsiya ---------- */
+/** PATCH: faqat yuborilgan maydonlar. zod 4 da .partial() ichidagi .default() qiymatlari ham qo'llanadi —
+ *  ularni olib tashlamasak, yuborilmagan maydonlar standart qiymatga qaytib qoladi. */
+const parsePatch = (schema, body) => {
+  const data = schema.partial().parse(body ?? {});
+  return Object.fromEntries(Object.entries(data).filter(([k]) => body && Object.hasOwn(body, k)));
+};
 const hhmm = z.string().regex(/^([01]\d|2[0-3]):(00|15|30|45)$|^24:00$/, 'Vaqt HH:MM, 15 daqiqalik qadamda');
 const phoneOpt = z.string().max(30).transform((v, ctx) => {
   if (!v.trim()) return '';
@@ -232,7 +238,7 @@ b.patch(
   manager,
   wrap(async (req, res) => {
     const s = await ownService(req);
-    Object.assign(s, serviceBody.partial().parse(req.body));
+    Object.assign(s, parsePatch(serviceBody, req.body));
     await s.save();
     res.json({ service: serviceView(s) });
   })
@@ -263,14 +269,14 @@ const staffView = (s) => ({
   isActive: s.isActive,
   sort: s.sort,
   linked: !!s.user,
-  linkedName: s.user?.firstName !== undefined ? [s.user.firstName, s.user.lastName].filter(Boolean).join(' ') || (s.user.username ? `@${s.user.username}` : '') : undefined,
+  linkedName: s.user?._id ? userName(s.user) : undefined,
 });
 
 b.get(
   '/staff',
   anyMember,
   wrap(async (req, res) => {
-    const list = await Staff.find({ business: req.business._id, archived: false }).sort({ sort: 1, createdAt: 1 }).populate('user', 'firstName lastName username');
+    const list = await Staff.find({ business: req.business._id, archived: false }).sort({ sort: 1, createdAt: 1 }).populate('user', 'firstName lastName username phone');
     res.json({ staff: list.map(staffView) });
   })
 );
@@ -298,7 +304,7 @@ b.patch(
   manager,
   wrap(async (req, res) => {
     const s = await ownStaff(req);
-    const data = staffBody.partial().parse(req.body);
+    const data = parsePatch(staffBody, req.body);
     if (data.services) data.services = await ownServices(req.business, data.services);
     Object.assign(s, data);
     await s.save();
@@ -380,7 +386,7 @@ b.get(
   wrap(async (req, res) => {
     const list = await Member.find({ business: req.business._id }).populate('user', 'firstName lastName username phone');
     res.json({
-      members: list.map((m) => ({ id: m._id, role: m.role, me: String(m.user?._id) === String(req.user._id), name: m.user ? [m.user.firstName, m.user.lastName].filter(Boolean).join(' ') || `@${m.user.username}` : '—', phone: m.user?.phone || '' })),
+      members: list.map((m) => ({ id: m._id, role: m.role, me: String(m.user?._id) === String(req.user._id), name: m.user ? userName(m.user) || 'Foydalanuvchi' : '—', phone: m.user?.phone || '' })),
     });
   })
 );
@@ -585,7 +591,7 @@ superRouter.get(
         status: x.status,
         phone: x.phone,
         createdAt: x.createdAt,
-        owner: x.owner ? [x.owner.firstName, x.owner.lastName].filter(Boolean).join(' ') || `@${x.owner.username}` : '',
+        owner: userName(x.owner),
         bookings30d: byBiz.get(String(x._id)) || 0,
       })),
     });
@@ -596,7 +602,7 @@ superRouter.patch(
   '/businesses/:id',
   wrap(async (req, res) => {
     const { status } = z.object({ status: z.enum(['active', 'blocked']) }).parse(req.body);
-    const x = await Business.findOneAndUpdate({ _id: objectId.parse(req.params.id), status: { $ne: 'deleted' } }, { status }, { new: true });
+    const x = await Business.findOneAndUpdate({ _id: objectId.parse(req.params.id), status: { $ne: 'deleted' } }, { status }, { returnDocument: 'after' });
     if (!x) throw new HttpError(404, 'Biznes topilmadi');
     res.json({ ok: true, status: x.status });
   })

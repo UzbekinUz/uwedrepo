@@ -137,7 +137,7 @@ async function runQueue(now) {
     const n = await Notification.findOneAndUpdate(
       { status: 'pending', sendAt: { $lte: new Date(Math.max(now.getTime(), Date.now())) } },
       { $set: { status: 'sending' }, $inc: { attempts: 1 } },
-      { sort: { sendAt: 1 }, new: true }
+      { sort: { sendAt: 1 }, returnDocument: 'after' }
     );
     if (!n) break;
     try {

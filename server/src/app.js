@@ -40,6 +40,8 @@ export function createApp() {
         },
       },
       crossOriginEmbedderPolicy: false,
+      // X-Frame-Options faqat SAMEORIGIN/DENY biladi va Telegram Web iframe'ini to'sib qo'yishi mumkin; frame-ancestors yetarli
+      xFrameOptions: false,
     })
   );
   app.use(express.json({ limit: '50kb' }));

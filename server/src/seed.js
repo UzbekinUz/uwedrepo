@@ -31,7 +31,13 @@ if (biz) {
 // Ega: SEED_OWNER_TELEGRAM_ID berilsa, shu Telegram akkaunt demo biznes egasi bo'ladi (panelga Telegram orqali kiradi)
 const ownerTg = process.env.SEED_OWNER_TELEGRAM_ID;
 if (ownerTg) {
-  const u = await User.findOneAndUpdate({ telegramId: ownerTg }, { $setOnInsert: { telegramId: ownerTg, lang: 'uz' } }, { upsert: true, new: true });
+  // SEED_OWNER_PHONE berilsa, panelga SMS kod bilan ham kirish mumkin (lokalda kod server logiga yoziladi)
+  const phone = process.env.SEED_OWNER_PHONE;
+  const u = await User.findOneAndUpdate(
+    { telegramId: ownerTg },
+    { $setOnInsert: { telegramId: ownerTg, lang: 'uz', firstName: 'Demo', lastName: 'Ega' }, ...(phone && { $set: { phone } }) },
+    { upsert: true, returnDocument: 'after' }
+  );
   await Member.updateOne({ business: biz._id, user: u._id }, { $set: { role: 'owner' } }, { upsert: true });
   console.log(`[seed] ega: telegram ${ownerTg}`);
 }

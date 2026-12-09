@@ -92,3 +92,6 @@ export async function uniqueSlug(name) {
   }
   return `biz-${Date.now().toString(36)}`;
 }
+
+/** Foydalanuvchini ko'rsatish: ism → @username → telefon */
+export const userName = (u) => (u ? [u.firstName, u.lastName].filter(Boolean).join(' ') || (u.username ? `@${u.username}` : '') || u.phone || '' : '');

@@ -48,6 +48,10 @@ test('Mini App initData imzosi tekshiriladi', async () => {
 
 test("ochiq biznes sahifasi, 14 kunlik kalendar va bo'sh slotlar", async () => {
   const api = client(base);
+  // Mini App Telegram Web iframe'ida ochilishi uchun: X-Frame-Options yo'q, CSP frame-ancestors bor
+  const h = (await fetch(base + '/health')).headers;
+  assert.equal(h.get('x-frame-options'), null);
+  assert.match(h.get('content-security-policy'), /frame-ancestors 'self' https:\/\/web\.telegram\.org/);
   const r = await api.get('/public/b/barber-a');
   assert.equal(r.s, 200);
   assert.equal(r.j.business.name, 'Barber A');
@@ -231,6 +235,11 @@ test("admin: xizmat, xodim, grafik va dam olish kunlari", async () => {
   r = await fx.ownerApi.post(A('/services'), { nameUz: 'Bolalar sochi', durationMin: 30, price: 40000 });
   assert.equal(r.s, 201);
   const svc = r.j.service.id;
+  // PATCH faqat yuborilgan maydonni o'zgartiradi (qolganlari standart qiymatga qaytmaydi)
+  await fx.ownerApi.patch(A(`/services/${svc}`), { nameRu: 'Детская', bufferMin: 10, isActive: false, sort: 5 });
+  r = await fx.ownerApi.patch(A(`/services/${svc}`), { price: 45000 });
+  assert.deepEqual([r.j.service.price, r.j.service.nameRu, r.j.service.bufferMin, r.j.service.isActive, r.j.service.sort], [45000, 'Детская', 10, false, 5]);
+  await fx.ownerApi.patch(A(`/services/${svc}`), { isActive: true });
   r = await fx.ownerApi.post(A('/staff'), { name: 'Temp' });
   assert.equal(r.s, 201);
   const temp = r.j.staff;

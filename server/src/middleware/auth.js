@@ -83,7 +83,7 @@ export async function upsertTgUser(from) {
   return User.findOneAndUpdate(
     { telegramId: String(from.id) },
     { $set: set, $setOnInsert: { telegramId: String(from.id), ...(lc === 'ru' && { lang: 'ru' }) } },
-    { upsert: true, new: true, setDefaultsOnInsert: true }
+    { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true }
   );
 }
 
@@ -91,9 +91,15 @@ export async function upsertTgUser(from) {
 export const requireTgUser = wrap(async (req, _res, next) => {
   let from = verifyInitData(req.get('x-telegram-init-data'))?.user;
   // Lokal sinov (DEV_AUTH=1, faqat production emas): brauzerda Telegram'siz ochish
-  if (!from && config.devAuth && req.get('x-dev-user')) from = { id: req.get('x-dev-user'), first_name: 'Dev', last_name: 'User' };
+  const dev = !from && config.devAuth && /^\d{1,15}$/.test(req.get('x-dev-user') || '');
+  if (dev) from = { id: req.get('x-dev-user'), first_name: 'Dev', last_name: `User ${req.get('x-dev-user')}` };
   if (!from) throw new HttpError(401, "Telegram ichida oching: imzo tekshiruvdan o'tmadi");
   const user = await upsertTgUser(from);
+  if (dev && !user.phone) {
+    // brauzerda kontakt ulashib bo'lmaydi: lokal sinov uchun soxta raqam
+    user.phone = `+998900${String(from.id).padStart(6, '0').slice(-6)}`;
+    await user.save();
+  }
   if (user.blocked) throw new HttpError(403, 'Akkaunt bloklangan');
   req.user = user;
   next();

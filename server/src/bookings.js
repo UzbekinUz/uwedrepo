@@ -38,7 +38,7 @@ export async function clientForUser(business, user) {
   // Ism faqat birinchi marta yoziladi (admin keyin tahrirlagan bo'lsa, ustidan yozilmaydi); telefon har safar yangilanadi
   const update = { $setOnInsert: { name: user.name || '' } };
   if (user.phone) update.$set = { phone: user.phone };
-  return Client.findOneAndUpdate({ business: business._id, user: user._id }, update, { upsert: true, new: true, setDefaultsOnInsert: true });
+  return Client.findOneAndUpdate({ business: business._id, user: user._id }, update, { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true });
 }
 
 /** Mijoz o'zi bekor qila/ko'chira oladimi (biznes belgilagan muddatgacha) */
@@ -136,7 +136,7 @@ export async function cancelBooking({ booking, business, by, actor, reason = '',
     const b = await Booking.findOneAndUpdate(
       { _id: booking._id, status: 'confirmed' },
       { $set: { status, cancelReason: reason, cancelledAt: new Date() }, $push: { history: { action: status, by: actor?._id, note: late ? 'late' : reason || undefined } } },
-      { new: true, session }
+      { returnDocument: 'after', session }
     );
     if (!b) throw new HttpError(409, "Bron allaqachon bekor qilingan yoki yakunlangan");
     await SlotLock.deleteMany({ booking: b._id }, { session });
@@ -176,7 +176,7 @@ export async function rescheduleBooking({ booking, business, startsAt, staffId, 
           $set: { startsAt, endsAt: addMin(startsAt, booking.durationMin || service.durationMin), blockedUntil, staff: targetStaff, clientConfirmedAt: null },
           $push: { history: { action: 'rescheduled', by: actor?._id, from, to: startsAt } },
         },
-        { new: true, session }
+        { returnDocument: 'after', session }
       );
       if (!b) throw new HttpError(409, "Bron holati o'zgargan, sahifani yangilang");
       return b;
@@ -200,7 +200,7 @@ export async function setAttendance({ booking, status, actor, now = new Date() }
   const b = await Booking.findOneAndUpdate(
     { _id: booking._id, status: prev },
     { $set: { status }, $push: { history: { action: status, by: actor?._id } } },
-    { new: true }
+    { returnDocument: 'after' }
   );
   if (!b) throw new HttpError(409, "Bron holati o'zgargan, sahifani yangilang");
   const inc = { noShowCount: (status === 'no_show') - (prev === 'no_show'), visits: (status === 'arrived') - (prev === 'arrived') };
