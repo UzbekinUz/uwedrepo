@@ -1,0 +1,38 @@
+# Render Blueprint: bitta web-servis (API + bot webhook + yig'ilgan klient).
+# Ma'lumotlar bazasi — MongoDB Atlas (tranzaksiyalar uchun replica set kerak; Atlas klasterlari shunday).
+services:
+  - type: web
+    name: navbatuz
+    runtime: node
+    region: frankfurt
+    plan: starter
+    # Klient Vite bilan yig'iladi (devDependencies kerak), server faqat production bog'liqliklari bilan o'rnatiladi
+    buildCommand: npm ci --include=dev --prefix client && npm run build --prefix client && npm ci --omit=dev --prefix server
+    startCommand: npm start --prefix server
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      - key: MONGODB_URI
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: SUPERADMIN_TELEGRAM_IDS
+        sync: false
+      # Bo'sh qolsa Render manzili (RENDER_EXTERNAL_URL) ishlatiladi. O'z domeningiz bo'lsa: https://navbat.uz
+      - key: PUBLIC_URL
+        sync: false
+      # eskiz — SMS orqali panelga kirish. Bo'sh qoldirilsa SMS o'chiq, panelga faqat Telegram kod bilan kiriladi
+      - key: SMS_PROVIDER
+        sync: false
+      - key: ESKIZ_EMAIL
+        sync: false
+      - key: ESKIZ_PASSWORD
+        sync: false
+      - key: ESKIZ_FROM
+        value: "4546"
