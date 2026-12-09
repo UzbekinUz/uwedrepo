@@ -1,0 +1,38 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg: #ffffff;
+  --bg2: #f4f6fa;
+  --text: #0f172a;
+  --hint: #64748b;
+  --line: #e2e8f0;
+  color-scheme: light;
+}
+html.dark { color-scheme: dark; }
+
+html, body { -webkit-tap-highlight-color: transparent; }
+body {
+  @apply font-sans antialiased;
+  background: var(--bg);
+  color: var(--text);
+  font-feature-settings: 'cv11', 'ss01';
+}
+button, a, [role='button'] { touch-action: manipulation; }
+:focus-visible { outline: 2px solid #12355B; outline-offset: 2px; }
+html.dark :focus-visible { outline-color: #7DB3F0; }
+
+/* Mini App: Telegram mavzusiga moslashadigan yuzalar */
+.tg-card { background: var(--bg2); }
+.tg-hint { color: var(--hint); }
+.tg-line { border-color: var(--line); }
+html.dark .tg-elevated { background: var(--bg2); }
+html.dark .text-navy { color: #9CC3F5; }
+html.dark .bg-white { background: var(--bg2); }
+html.dark .border-line { border-color: var(--line); }
+html.dark input, html.dark select, html.dark textarea { background: var(--bg); color: var(--text); }
+
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { scrollbar-width: none; }
+.tabular { font-variant-numeric: tabular-nums; }
