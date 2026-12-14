@@ -94,24 +94,47 @@ Mijozlarga beriladigan havola: `https://t.me/<bot>?start=<slug>` (panel → Sozl
 
 ## Deploy (Render + MongoDB Atlas)
 
-1. **MongoDB Atlas**da klaster yarating (Frankfurt, `eu-central-1` tavsiya etiladi).
-   Foydalanuvchi qo'shing va Render IP'lariga ruxsat bering.
-   Ulanish satrini oling: `mongodb+srv://...`.
-2. **Render** → New → Blueprint → shu repozitoriy. `render.yaml` bitta web-servis yaratadi: Frankfurt, Starter, health check `/api/health`.
+1. **MongoDB Atlas**: bepul (Free/M0) klaster yarating, AWS Frankfurt (`eu-central-1`).
+   - Database Access: foydalanuvchi va kuchli parol.
+   - Network Access: boshida `0.0.0.0/0`. Render servisi yaratilgach, uning chiquvchi IP'lari bilan almashtiring
+     (Render → servis → Connect → Outbound).
+   - Connect → Drivers: `mongodb+srv://...` satrini oling, parolni qo'ying, `/` dan keyin baza nomini yozing: `.../navbatuz?retryWrites=true&w=majority`.
+2. **Render**: ikki yo'ldan biri.
+   - **Blueprint** (Render GitHub orqali repozitoriyni ko'rsa): New → Blueprint → repozitoriy va branch.
+     `render.yaml` hamma sozlamani o'zi to'ldiradi, faqat maxfiy qiymatlarni kiritasiz.
+   - **Web Service** (repozitoriy public bo'lsa, GitHub ulamasdan): New → Web Service → Public Git Repository.
+     Region `Frankfurt`, Runtime `Node`, Instance type `Starter`, Health Check Path `/api/health`.
+     Build va Start buyruqlari `render.yaml` dagidek. Bu yo'lda push'dan keyin avtomatik deploy bo'lmaydi:
+     «Manual Deploy → Deploy latest commit» bosiladi.
 3. O'zgaruvchilarni to'ldiring:
 
 | O'zgaruvchi | Majburiy | Izoh |
 | --- | --- | --- |
+| `NODE_ENV` | ha | `production` |
+| `NODE_VERSION` | ha | `22` |
 | `MONGODB_URI` | ha | Atlas ulanish satri |
-| `JWT_SECRET` | ha | Render o'zi yaratadi |
+| `JWT_SECRET` | ha | Blueprint o'zi yaratadi. Qo'lda bo'lsa, Render'dagi «Generate» tugmasi |
 | `TELEGRAM_BOT_TOKEN` | ha | BotFather tokeni |
-| `SUPERADMIN_TELEGRAM_IDS` | yo'q | Platforma egalari Telegram ID lari, vergul bilan |
+| `SUPERADMIN_TELEGRAM_IDS` | tavsiya | Platforma egalari Telegram ID lari, vergul bilan (ID ni @userinfobot aytadi) |
 | `PUBLIC_URL` | yo'q | O'z domeningiz (`https://...`). Bo'sh bo'lsa Render manzili olinadi |
 | `SMS_PROVIDER` | yo'q | `eskiz` bo'lsa, panelga SMS orqali ham kirish mumkin. Bo'sh bo'lsa faqat Telegram kod bilan kiriladi |
 | `ESKIZ_EMAIL`, `ESKIZ_PASSWORD`, `ESKIZ_FROM` | `eskiz` bo'lsa | Eskiz.uz hisobi. SMS matni Eskiz'da oldindan tasdiqlanishi kerak |
 
+**Free tarif yaramaydi**: 15 daqiqa so'rovsiz qolsa servis uxlaydi, shunda eslatmalar va kunlik ro'yxat yuborilmaydi,
+bot esa birinchi xabarga kech javob beradi. Kamida Starter kerak.
+
 Server bitta jarayonda ishlaydi: API, bot webhook, har daqiqalik eslatmalar navbati va yig'ilgan klient.
 Shuning uchun Render'da **bitta instans** qoldiring. Bir nechta instansda eslatmalar navbatini alohida worker'ga ajratish kerak bo'ladi.
+Yangi versiya chiqqanda eski jarayon SIGTERM olib, boshlangan so'rovlarni tugatib to'xtaydi.
+
+**Deploydan keyin tekshirish:**
+
+1. `https://<servis>.onrender.com/api/health` → `{"ok":true}`.
+2. Render logida `[telegram] bot ishlayapti: @... (webhook)` qatori.
+3. Botga `/start` yozing va «Biznes qo'shish» orqali biznes yarating.
+4. Super-admin sifatida panelga kirib, `https://<servis>.onrender.com/api/super/ip` ni oching.
+   `ip` sizning haqiqiy IP manzilingiz bo'lishi kerak. Proksi manzili chiqsa, rate limit hamma uchun umumiy bo'lib qoladi,
+   `trust proxy` sozlamasini to'g'rilash kerak.
 
 ## Muhim qarorlar
 

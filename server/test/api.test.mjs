@@ -429,6 +429,8 @@ test('webhook faqat maxfiy sarlavha bilan; super-admin biznesni bloklaydi', asyn
   const sa = await M.User.create({ telegramId: '999', firstName: 'Super' });
   const saApi = client(base, { cookie: cookieFor(sa) });
   assert.equal((await fx.ownerApi.get('/super/businesses')).s, 404);
+  assert.equal((await fx.ownerApi.get('/super/ip')).s, 404);
+  assert.ok((await saApi.get('/super/ip')).j.ip);
   const list = await saApi.get('/super/businesses');
   assert.ok(list.j.businesses.some((x) => x.slug === 'barber-b'));
   assert.equal((await saApi.patch(`/super/businesses/${fx.bizB._id}`, { status: 'blocked' })).s, 200);

@@ -598,6 +598,12 @@ superRouter.get(
   })
 );
 
+// Deploydan keyin tekshirish: Render proksisi ortida mijoz IP to'g'ri aniqlanyaptimi (rate limit shunga tayanadi)
+superRouter.get('/ip', (req, res) => {
+  const h = (k) => req.get(k) || null;
+  res.json({ ip: req.ip, ips: req.ips, xForwardedFor: h('x-forwarded-for'), trueClientIp: h('true-client-ip'), cfConnectingIp: h('cf-connecting-ip'), xRealIp: h('x-real-ip') });
+});
+
 superRouter.patch(
   '/businesses/:id',
   wrap(async (req, res) => {

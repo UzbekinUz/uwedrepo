@@ -257,6 +257,12 @@ export async function tick(now = new Date()) {
 /** Har daqiqa: eslatmalar, kunlik ro'yxat, kun yakuni */
 export function startScheduler() {
   const run = () => tick().catch((e) => console.error('[scheduler]', e.message));
-  setTimeout(run, 5e3).unref?.();
-  setInterval(run, 60e3).unref?.();
+  const first = setTimeout(run, 5e3);
+  const every = setInterval(run, 60e3);
+  first.unref?.();
+  every.unref?.();
+  return () => {
+    clearTimeout(first);
+    clearInterval(every);
+  };
 }
